@@ -24,54 +24,7 @@ class WishListRepositoryImpl(
 
     override suspend fun loadWishLists(): Result<List<WishList>> {
         val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
-
-        return suspendCancellableCoroutine { continuation ->
-            firestore.collection("users")
-                .document(userId)
-                .collection("wishlists")
-                .orderBy("createdAt", Query.Direction.DESCENDING)
-                .get()
-                .addOnSuccessListener { querySnapshot ->
-                    val lists = querySnapshot.documents.mapNotNull { doc ->
-                        try {
-                            val id = doc.id
-                            val name = doc.getString("name").orEmpty()
-                            val description = doc.getString("description").orEmpty()
-                            val itemCount = doc.getLong("itemCount")?.toInt() ?: 0
-                            val eventDate = when (val raw = doc.get("eventDate")) {
-                                is String -> raw
-                                is Number -> {
-                                    val millis = raw.toLong()
-                                    if (millis > 0) {
-                                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
-                                    } else ""
-                                }
-                                else -> ""
-                            }
-                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
-                            WishList(
-                                id = id,
-                                userId = userId,
-                                name = name,
-                                description = description,
-                                itemCount = itemCount,
-                                eventDate = eventDate,
-                                createdAt = createdAt
-                            )
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                    if (continuation.isActive) {
-                        continuation.resume(Result.success(lists))
-                    }
-                }
-                .addOnFailureListener { exception ->
-                    if (continuation.isActive) {
-                        continuation.resume(Result.failure(exception))
-                    }
-                }
-        }
+        return loadUserWishLists(userId)
     }
 
     override suspend fun createWishList(name: String, description: String): Result<WishList> {
@@ -141,59 +94,7 @@ class WishListRepositoryImpl(
 
     override suspend fun getWishList(listId: String): Result<WishList> {
         val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
-
-        return suspendCancellableCoroutine { continuation ->
-            firestore.collection("users")
-                .document(userId)
-                .collection("wishlists")
-                .document(listId)
-                .get()
-                .addOnSuccessListener { doc ->
-                    try {
-                        if (doc.exists()) {
-                            val name = doc.getString("name").orEmpty()
-                            val description = doc.getString("description").orEmpty()
-                            val itemCount = doc.getLong("itemCount")?.toInt() ?: 0
-                            val eventDate = when (val raw = doc.get("eventDate")) {
-                                is String -> raw
-                                is Number -> {
-                                    val millis = raw.toLong()
-                                    if (millis > 0) {
-                                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
-                                    } else ""
-                                }
-                                else -> ""
-                            }
-                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
-                            val wishList = WishList(
-                                id = listId,
-                                userId = userId,
-                                name = name,
-                                description = description,
-                                itemCount = itemCount,
-                                eventDate = eventDate,
-                                createdAt = createdAt
-                            )
-                            if (continuation.isActive) {
-                                continuation.resume(Result.success(wishList))
-                            }
-                        } else {
-                            if (continuation.isActive) {
-                                continuation.resume(Result.failure(Exception("La lista especificada no existe.")))
-                            }
-                        }
-                    } catch (e: Exception) {
-                        if (continuation.isActive) {
-                            continuation.resume(Result.failure(e))
-                        }
-                    }
-                }
-                .addOnFailureListener { exception ->
-                    if (continuation.isActive) {
-                        continuation.resume(Result.failure(exception))
-                    }
-                }
-        }
+        return getUserWishList(userId, listId)
     }
 
     override suspend fun updateWishList(
@@ -230,57 +131,7 @@ class WishListRepositoryImpl(
 
     override suspend fun loadGifts(listId: String): Result<List<Gift>> {
         val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
-
-        return suspendCancellableCoroutine { continuation ->
-            firestore.collection("users")
-                .document(userId)
-                .collection("wishlists")
-                .document(listId)
-                .collection("gifts")
-                .orderBy("createdAt", Query.Direction.DESCENDING)
-                .get()
-                .addOnSuccessListener { querySnapshot ->
-                    val gifts = querySnapshot.documents.mapNotNull { doc ->
-                        try {
-                            val id = doc.id
-                            val name = doc.getString("name").orEmpty()
-                            val price = doc.getDouble("price") ?: 0.0
-                            val priorityStr = doc.getString("priority").orEmpty()
-                            val priority = try {
-                                GiftPriority.valueOf(priorityStr)
-                            } catch (_: Exception) {
-                                GiftPriority.MEDIUM
-                            }
-                            val description = doc.getString("description").orEmpty()
-                            val productUrl = doc.getString("productUrl").orEmpty()
-                            val imageUrl = doc.getString("imageUrl").orEmpty()
-                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
-
-                            Gift(
-                                id = id,
-                                listId = listId,
-                                name = name,
-                                price = price,
-                                priority = priority,
-                                description = description,
-                                productUrl = productUrl,
-                                imageUrl = imageUrl,
-                                createdAt = createdAt
-                            )
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                    if (continuation.isActive) {
-                        continuation.resume(Result.success(gifts))
-                    }
-                }
-                .addOnFailureListener { exception ->
-                    if (continuation.isActive) {
-                        continuation.resume(Result.failure(exception))
-                    }
-                }
-        }
+        return loadUserGifts(userId, listId)
     }
 
     override suspend fun createGift(listId: String, gift: Gift): Result<Gift> {
@@ -376,6 +227,164 @@ class WishListRepositoryImpl(
                     listDocRef.update("itemCount", FieldValue.increment(-1))
                     if (continuation.isActive) {
                         continuation.resume(Result.success(Unit))
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (continuation.isActive) {
+                        continuation.resume(Result.failure(exception))
+                    }
+                }
+        }
+    }
+
+    override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> {
+        return suspendCancellableCoroutine { continuation ->
+            firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener { querySnapshot ->
+                    val lists = querySnapshot.documents.mapNotNull { doc ->
+                        try {
+                            val id = doc.id
+                            val name = doc.getString("name").orEmpty()
+                            val description = doc.getString("description").orEmpty()
+                            val itemCount = doc.getLong("itemCount")?.toInt() ?: 0
+                            val eventDate = when (val raw = doc.get("eventDate")) {
+                                is String -> raw
+                                is Number -> {
+                                    val millis = raw.toLong()
+                                    if (millis > 0) {
+                                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
+                                    } else ""
+                                }
+                                else -> ""
+                            }
+                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                            WishList(
+                                id = id,
+                                userId = userId,
+                                name = name,
+                                description = description,
+                                itemCount = itemCount,
+                                eventDate = eventDate,
+                                createdAt = createdAt
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    if (continuation.isActive) {
+                        continuation.resume(Result.success(lists))
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (continuation.isActive) {
+                        continuation.resume(Result.failure(exception))
+                    }
+                }
+        }
+    }
+
+    override suspend fun getUserWishList(userId: String, listId: String): Result<WishList> {
+        return suspendCancellableCoroutine { continuation ->
+            firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
+                .get()
+                .addOnSuccessListener { doc ->
+                    try {
+                        if (doc.exists()) {
+                            val name = doc.getString("name").orEmpty()
+                            val description = doc.getString("description").orEmpty()
+                            val itemCount = doc.getLong("itemCount")?.toInt() ?: 0
+                            val eventDate = when (val raw = doc.get("eventDate")) {
+                                is String -> raw
+                                is Number -> {
+                                    val millis = raw.toLong()
+                                    if (millis > 0) {
+                                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
+                                    } else ""
+                                }
+                                else -> ""
+                            }
+                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                            val wishList = WishList(
+                                id = listId,
+                                userId = userId,
+                                name = name,
+                                description = description,
+                                itemCount = itemCount,
+                                eventDate = eventDate,
+                                createdAt = createdAt
+                            )
+                            if (continuation.isActive) {
+                                continuation.resume(Result.success(wishList))
+                            }
+                        } else {
+                            if (continuation.isActive) {
+                                continuation.resume(Result.failure(Exception("La lista especificada no existe.")))
+                            }
+                        }
+                    } catch (e: Exception) {
+                        if (continuation.isActive) {
+                            continuation.resume(Result.failure(e))
+                        }
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (continuation.isActive) {
+                        continuation.resume(Result.failure(exception))
+                    }
+                }
+        }
+    }
+
+    override suspend fun loadUserGifts(userId: String, listId: String): Result<List<Gift>> {
+        return suspendCancellableCoroutine { continuation ->
+            firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
+                .collection("gifts")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener { querySnapshot ->
+                    val gifts = querySnapshot.documents.mapNotNull { doc ->
+                        try {
+                            val id = doc.id
+                            val name = doc.getString("name").orEmpty()
+                            val price = doc.getDouble("price") ?: 0.0
+                            val priorityStr = doc.getString("priority").orEmpty()
+                            val priority = try {
+                                GiftPriority.valueOf(priorityStr)
+                            } catch (_: Exception) {
+                                GiftPriority.MEDIUM
+                            }
+                            val description = doc.getString("description").orEmpty()
+                            val productUrl = doc.getString("productUrl").orEmpty()
+                            val imageUrl = doc.getString("imageUrl").orEmpty()
+                            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+
+                            Gift(
+                                id = id,
+                                listId = listId,
+                                name = name,
+                                price = price,
+                                priority = priority,
+                                description = description,
+                                productUrl = productUrl,
+                                imageUrl = imageUrl,
+                                createdAt = createdAt
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    if (continuation.isActive) {
+                        continuation.resume(Result.success(gifts))
                     }
                 }
                 .addOnFailureListener { exception ->

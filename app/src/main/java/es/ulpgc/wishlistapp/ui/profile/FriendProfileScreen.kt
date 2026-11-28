@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun FriendProfileScreen(
     friendUid: String,
-    viewModel: FriendProfileViewModel
+    viewModel: FriendProfileViewModel,
+    onWishListClick: (String, String) -> Unit = { _, _ -> }
 ) {
     val state by viewModel.state.observeAsState(FriendProfileState())
 
@@ -56,7 +57,12 @@ fun FriendProfileScreen(
         }
 
         else -> state.profile?.let { profile ->
-            FriendProfileContent(profile = profile)
+            FriendProfileContent(
+                profile = profile,
+                wishLists = state.wishLists,
+                isLoadingLists = state.isLoadingLists,
+                onWishListClick = { listId -> onWishListClick(friendUid, listId) }
+            )
         }
     }
 }

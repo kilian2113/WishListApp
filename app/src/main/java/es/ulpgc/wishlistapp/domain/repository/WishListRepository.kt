@@ -14,4 +14,8 @@ interface WishListRepository {
     suspend fun createGift(listId: String, gift: Gift): Result<Gift>
     suspend fun updateGift(listId: String, gift: Gift): Result<Unit>
     suspend fun deleteGift(listId: String, giftId: String): Result<Unit>
+
+    suspend fun loadUserWishLists(userId: String): Result<List<WishList>>
+    suspend fun getUserWishList(userId: String, listId: String): Result<WishList>
+    suspend fun loadUserGifts(userId: String, listId: String): Result<List<Gift>>
 }

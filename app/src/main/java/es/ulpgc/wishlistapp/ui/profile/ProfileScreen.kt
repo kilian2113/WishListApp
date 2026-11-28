@@ -122,6 +122,9 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
 @Composable
 fun FriendProfileContent(
     profile: UserProfile,
+    wishLists: List<es.ulpgc.wishlistapp.domain.model.WishList> = emptyList(),
+    isLoadingLists: Boolean = false,
+    onWishListClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -153,6 +156,70 @@ fun FriendProfileContent(
         }
 
         ProfileReadOnlyDetails(profile)
+
+        // Sección: Listas de deseos del amigo
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "Listas de deseos",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            when {
+                isLoadingLists -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                wishLists.isEmpty() -> {
+                    Text(
+                        text = "Este amigo aún no tiene listas creadas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                else -> {
+                    wishLists.forEach { wishList ->
+                        androidx.compose.material3.Card(
+                            onClick = { onWishListClick(wishList.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                Text(
+                                    text = wishList.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                                if (wishList.description.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = wishList.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (wishList.itemCount == 1) "1 elemento" else "${wishList.itemCount} elementos",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

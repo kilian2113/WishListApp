@@ -30,6 +30,8 @@ import es.ulpgc.wishlistapp.ui.login.LoginScreen
 import es.ulpgc.wishlistapp.ui.login.LoginViewModel
 import es.ulpgc.wishlistapp.ui.profile.FriendProfileScreen
 import es.ulpgc.wishlistapp.ui.profile.FriendProfileViewModel
+import es.ulpgc.wishlistapp.ui.profile.FriendWishListDetailScreen
+import es.ulpgc.wishlistapp.ui.profile.FriendWishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.profile.ProfileScreen
 import es.ulpgc.wishlistapp.ui.profile.ProfileViewModel
 import es.ulpgc.wishlistapp.ui.register.RegisterScreen
@@ -55,6 +57,10 @@ sealed class Screen(val route: String) {
     data object WishListDetail : Screen("wishlist_detail/{listId}") {
         fun createRoute(listId: String) = "wishlist_detail/${Uri.encode(listId)}"
     }
+    data object FriendWishListDetail : Screen("friend_wishlist_detail/{friendUid}/{listId}") {
+        fun createRoute(friendUid: String, listId: String) =
+            "friend_wishlist_detail/${Uri.encode(friendUid)}/${Uri.encode(listId)}"
+    }
 }
 
 @Composable
@@ -70,7 +76,8 @@ fun NavGraph(
         Screen.Friends.route,
         Screen.Profile.route,
         Screen.FriendProfile.route,
-        Screen.WishListDetail.route
+        Screen.WishListDetail.route,
+        Screen.FriendWishListDetail.route
     )
 
     Scaffold(
@@ -79,7 +86,7 @@ fun NavGraph(
             if (currentRoute in mainRoutes) {
                 BottomNavigationMenu(
                     selectedRoute = when (currentRoute) {
-                        Screen.FriendProfile.route -> Screen.Friends.route
+                        Screen.FriendProfile.route, Screen.FriendWishListDetail.route -> Screen.Friends.route
                         Screen.WishListDetail.route -> Screen.MyLists.route
                         else -> currentRoute
                     },
@@ -216,7 +223,30 @@ fun NavGraph(
                 val friendProfileViewModel: FriendProfileViewModel = koinViewModel()
                 FriendProfileScreen(
                     friendUid = friendUid,
-                    viewModel = friendProfileViewModel
+                    viewModel = friendProfileViewModel,
+                    onWishListClick = { targetFriendUid, listId ->
+                        navController.navigate(
+                            Screen.FriendWishListDetail.createRoute(targetFriendUid, listId)
+                        )
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.FriendWishListDetail.route,
+                arguments = listOf(
+                    navArgument("friendUid") { type = NavType.StringType },
+                    navArgument("listId") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val friendUid = requireNotNull(backStackEntry.arguments?.getString("friendUid"))
+                val listId = requireNotNull(backStackEntry.arguments?.getString("listId"))
+                val friendWishListDetailViewModel: FriendWishListDetailViewModel = koinViewModel()
+                FriendWishListDetailScreen(
+                    friendUid = friendUid,
+                    listId = listId,
+                    viewModel = friendWishListDetailViewModel,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
         }
