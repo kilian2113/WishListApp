@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.googleServices)
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+val cloudName = localProperties.getProperty("CLOUDINARY_CLOUD_NAME") ?: "gyjkooo"
+val uploadPreset = localProperties.getProperty("CLOUDINARY_UPLOAD_PRESET") ?: "wishList"
 
 android {
     namespace = "es.ulpgc.wishlistapp"
@@ -16,6 +27,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"$cloudName\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"$uploadPreset\"")
     }
 
     buildTypes {
@@ -32,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -52,6 +67,10 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     debugImplementation(libs.androidx.ui.tooling)
+
+    // Coil & OkHttp
+    implementation(libs.coil)
+    implementation(libs.okhttp)
 
     // Koin
     implementation(libs.koin.android)

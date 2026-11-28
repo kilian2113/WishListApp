@@ -3,11 +3,13 @@ package es.ulpgc.wishlistapp.di
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import es.ulpgc.wishlistapp.data.repository.AuthRepositoryImpl
+import es.ulpgc.wishlistapp.data.repository.CloudinaryImageRepository
 import es.ulpgc.wishlistapp.data.repository.FriendRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.ProfileRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.WishListRepositoryImpl
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
+import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import es.ulpgc.wishlistapp.ui.friends.FriendsViewModel
@@ -18,12 +20,16 @@ import es.ulpgc.wishlistapp.ui.profile.ProfileViewModel
 import es.ulpgc.wishlistapp.ui.register.RegisterViewModel
 import es.ulpgc.wishlistapp.ui.wishlistdetail.WishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.wishlists.WishListsViewModel
+import okhttp3.OkHttpClient
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModule = module {
     single { FirebaseAuth.getInstance() }
     single { FirebaseFirestore.getInstance() }
+    single { OkHttpClient() }
+    single<ImageRepository> { CloudinaryImageRepository(androidContext(), get()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single<FriendRepository> { FriendRepositoryImpl(get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get()) }
@@ -35,5 +41,5 @@ val appModule = module {
     viewModel { FriendWishListDetailViewModel(get()) }
     viewModel { ProfileViewModel(get()) }
     viewModel { WishListsViewModel(get()) }
-    viewModel { WishListDetailViewModel(get()) }
+    viewModel { WishListDetailViewModel(get(), get()) }
 }

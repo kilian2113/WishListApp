@@ -1,5 +1,6 @@
 package es.ulpgc.wishlistapp.ui.wishlistdetail
 
+import android.net.Uri
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 
@@ -21,6 +22,7 @@ sealed interface WishListDetailEvent {
     data class GiftDescriptionChanged(val value: String) : WishListDetailEvent
     data class GiftProductUrlChanged(val value: String) : WishListDetailEvent
     data class GiftImageUrlChanged(val value: String) : WishListDetailEvent
+    data class GiftImageSelected(val uri: Uri) : WishListDetailEvent
     data object ConfirmSaveGift : WishListDetailEvent
 
     data class DeleteGiftClicked(val gift: Gift) : WishListDetailEvent

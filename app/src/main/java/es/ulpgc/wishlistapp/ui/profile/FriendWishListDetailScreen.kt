@@ -41,9 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import java.util.Locale
@@ -208,6 +211,18 @@ fun FriendWishListDetailScreen(
             title = { Text(text = gift.name, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (gift.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = gift.imageUrl,
+                            contentDescription = gift.name,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+
                     if (gift.price > 0.0) {
                         Text(
                             text = "Precio estimado: ${String.format(Locale.getDefault(), "%.2f €", gift.price)}",
@@ -303,6 +318,18 @@ private fun FriendGiftRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (gift.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = gift.imageUrl,
+                    contentDescription = gift.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(modifier = Modifier.size(12.dp))
+            }
+
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

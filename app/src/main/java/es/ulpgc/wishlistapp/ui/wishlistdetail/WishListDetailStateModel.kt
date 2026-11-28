@@ -1,5 +1,6 @@
 package es.ulpgc.wishlistapp.ui.wishlistdetail
 
+import android.net.Uri
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import es.ulpgc.wishlistapp.domain.model.WishList
@@ -29,6 +30,7 @@ data class WishListDetailState(
     val giftDescription: String = "",
     val giftProductUrl: String = "",
     val giftImageUrl: String = "",
+    val selectedImageUri: Uri? = null,
     val giftNameError: String? = null,
     val giftPriceError: String? = null,
     val giftUrlError: String? = null,

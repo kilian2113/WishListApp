@@ -54,11 +54,14 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import java.util.Locale
@@ -78,7 +81,7 @@ fun WishListDetailScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
-            viewModel.onEvent(WishListDetailEvent.GiftImageUrlChanged(it.toString()))
+            viewModel.onEvent(WishListDetailEvent.GiftImageSelected(it))
         }
     }
 
@@ -326,6 +329,19 @@ fun WishListDetailScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val previewModel = state.selectedImageUri ?: state.giftImageUrl.ifBlank { null }
+                    if (previewModel != null) {
+                        AsyncImage(
+                            model = previewModel,
+                            contentDescription = "Vista previa del regalo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    }
+
                     OutlinedTextField(
                         value = state.giftName,
                         onValueChange = { viewModel.onEvent(WishListDetailEvent.GiftNameChanged(it)) },
@@ -394,10 +410,15 @@ fun WishListDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Button(onClick = { imagePickerLauncher.launch("image/*") }) {
+                        Button(
+                            onClick = { imagePickerLauncher.launch("image/*") },
+                            enabled = !state.isSavingGift
+                        ) {
                             Icon(Icons.Default.Image, contentDescription = null)
                             Spacer(modifier = Modifier.size(4.dp))
-                            Text(if (state.giftImageUrl.isBlank()) "Seleccionar imagen" else "Cambiar imagen")
+                            Text(
+                                if (previewModel == null) "Seleccionar imagen" else "Cambiar imagen"
+                            )
                         }
                     }
                 }
@@ -472,6 +493,18 @@ private fun GiftRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (gift.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = gift.imageUrl,
+                    contentDescription = gift.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(modifier = Modifier.size(12.dp))
+            }
+
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

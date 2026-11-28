@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
+import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -15,7 +16,8 @@ import java.util.Date
 import java.util.Locale
 
 class WishListDetailViewModel(
-    private val wishListRepository: WishListRepository
+    private val wishListRepository: WishListRepository,
+    private val imageRepository: ImageRepository? = null
 ) : ViewModel() {
 
     private val _state = MutableLiveData(WishListDetailState())
@@ -66,6 +68,9 @@ class WishListDetailViewModel(
             }
             is WishListDetailEvent.GiftImageUrlChanged -> updateState {
                 it.copy(giftImageUrl = event.value)
+            }
+            is WishListDetailEvent.GiftImageSelected -> updateState {
+                it.copy(selectedImageUri = event.uri)
             }
             WishListDetailEvent.ConfirmSaveGift -> saveGift()
 
@@ -247,6 +252,7 @@ class WishListDetailViewModel(
                 giftDescription = "",
                 giftProductUrl = "",
                 giftImageUrl = "",
+                selectedImageUri = null,
                 giftNameError = null,
                 giftPriceError = null,
                 giftUrlError = null
@@ -265,6 +271,7 @@ class WishListDetailViewModel(
                 giftDescription = gift.description,
                 giftProductUrl = gift.productUrl,
                 giftImageUrl = gift.imageUrl,
+                selectedImageUri = null,
                 giftNameError = null,
                 giftPriceError = null,
                 giftUrlError = null
@@ -284,8 +291,8 @@ class WishListDetailViewModel(
         val priceStr = currentState.giftPrice.trim()
         val description = currentState.giftDescription.trim()
         val productUrl = currentState.giftProductUrl.trim()
-        val imageUrl = currentState.giftImageUrl.trim()
         val priority = currentState.giftPriority
+        val selectedImageUri = currentState.selectedImageUri
 
         var hasError = false
         var nameErr: String? = null
@@ -330,6 +337,24 @@ class WishListDetailViewModel(
 
         val editingGift = currentState.editingGift
         viewModelScope.launch {
+            // Subir la imagen a Cloudinary si se seleccionó una imagen nueva
+            val finalImageUrl = if (selectedImageUri != null && imageRepository != null) {
+                val uploadResult = imageRepository.uploadImage(selectedImageUri)
+                if (uploadResult.isFailure) {
+                    updateState {
+                        it.copy(
+                            isSavingGift = false,
+                            error = uploadResult.exceptionOrNull()?.localizedMessage
+                                ?: "No se pudo subir la imagen a Cloudinary."
+                        )
+                    }
+                    return@launch
+                }
+                uploadResult.getOrDefault(currentState.giftImageUrl)
+            } else {
+                currentState.giftImageUrl
+            }
+
             if (editingGift == null) {
                 val newGift = Gift(
                     name = name,
@@ -337,7 +362,7 @@ class WishListDetailViewModel(
                     priority = priority,
                     description = description,
                     productUrl = productUrl,
-                    imageUrl = imageUrl
+                    imageUrl = finalImageUrl
                 )
                 wishListRepository.createGift(currentListId, newGift)
                     .onSuccess { created ->
@@ -365,7 +390,7 @@ class WishListDetailViewModel(
                     priority = priority,
                     description = description,
                     productUrl = productUrl,
-                    imageUrl = imageUrl
+                    imageUrl = finalImageUrl
                 )
                 wishListRepository.updateGift(currentListId, updatedGift)
                     .onSuccess {
