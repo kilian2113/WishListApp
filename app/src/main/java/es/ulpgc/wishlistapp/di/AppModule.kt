@@ -6,11 +6,13 @@ import es.ulpgc.wishlistapp.data.repository.AuthRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.CloudinaryImageRepository
 import es.ulpgc.wishlistapp.data.repository.FriendRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.ProfileRepositoryImpl
+import es.ulpgc.wishlistapp.data.repository.ReservationRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.WishListRepositoryImpl
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
+import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import es.ulpgc.wishlistapp.ui.friends.FriendsViewModel
 import es.ulpgc.wishlistapp.ui.login.LoginViewModel
@@ -34,11 +36,12 @@ val appModule = module {
     single<FriendRepository> { FriendRepositoryImpl(get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get()) }
     single<WishListRepository> { WishListRepositoryImpl(get(), get()) }
+    single<ReservationRepository> { ReservationRepositoryImpl(get(), get()) }
     viewModel { RegisterViewModel(get()) }
     viewModel { LoginViewModel(get()) }
     viewModel { FriendsViewModel(get()) }
     viewModel { FriendProfileViewModel(get(), get()) }
-    viewModel { FriendWishListDetailViewModel(get()) }
+    viewModel { FriendWishListDetailViewModel(get(), get(), get()) }
     viewModel { ProfileViewModel(get()) }
     viewModel { WishListsViewModel(get()) }
     viewModel { WishListDetailViewModel(get(), get()) }

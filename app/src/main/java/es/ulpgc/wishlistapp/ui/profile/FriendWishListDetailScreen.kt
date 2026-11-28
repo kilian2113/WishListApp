@@ -20,8 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -39,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
+import es.ulpgc.wishlistapp.domain.model.GiftReservationStatus
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,10 +68,18 @@ fun FriendWishListDetailScreen(
     onBackClick: () -> Unit
 ) {
     val state by viewModel.state.observeAsState(FriendWishListDetailState())
+    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
     LaunchedEffect(friendUid, listId) {
         viewModel.initDetail(friendUid, listId)
+    }
+
+    LaunchedEffect(state.actionError) {
+        state.actionError?.let { err ->
+            snackbarHostState.showSnackbar(err)
+            viewModel.clearActionError()
+        }
     }
 
     val wishList = state.wishList
@@ -84,7 +100,8 @@ fun FriendWishListDetailScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -178,9 +195,16 @@ fun FriendWishListDetailScreen(
                                         items = state.gifts,
                                         key = { gift -> gift.id }
                                     ) { gift ->
+                                        val reservationStatus = state.reservationMap[gift.id] ?: GiftReservationStatus.AVAILABLE
+                                        val isOperating = state.operatingGiftId == gift.id
+
                                         FriendGiftRow(
                                             gift = gift,
+                                            reservationStatus = reservationStatus,
+                                            isOperating = isOperating,
                                             onClick = { viewModel.selectGift(gift) },
+                                            onReserveClick = { viewModel.reserveGift(gift.id) },
+                                            onCancelReservationClick = { viewModel.cancelReservation(gift.id) },
                                             onOpenUrlClick = { url ->
                                                 try {
                                                     val formattedUrl = if (!url.startsWith("http://") && !url.startsWith("https://")) {
@@ -206,6 +230,9 @@ fun FriendWishListDetailScreen(
 
     // Modal de Detalle de Regalo (Modo Lectura)
     state.selectedGift?.let { gift ->
+        val reservationStatus = state.reservationMap[gift.id] ?: GiftReservationStatus.AVAILABLE
+        val isOperating = state.operatingGiftId == gift.id
+
         AlertDialog(
             onDismissRequest = { viewModel.selectGift(null) },
             title = { Text(text = gift.name, fontWeight = FontWeight.Bold) },
@@ -268,6 +295,57 @@ fun FriendWishListDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // Indicador de Reserva en la Modal
+                    when (reservationStatus) {
+                        GiftReservationStatus.AVAILABLE -> {
+                            Button(
+                                onClick = { viewModel.reserveGift(gift.id) },
+                                enabled = !isOperating,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (isOperating) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Text("Reservar regalo")
+                                }
+                            }
+                        }
+                        GiftReservationStatus.RESERVED_BY_ME -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "✓ Has reservado este regalo",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                OutlinedButton(
+                                    onClick = { viewModel.cancelReservation(gift.id) },
+                                    enabled = !isOperating,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (isOperating) {
+                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text("Cancelar mi reserva")
+                                    }
+                                }
+                            }
+                        }
+                        GiftReservationStatus.RESERVED_BY_OTHER -> {
+                            SuggestionChip(
+                                onClick = {},
+                                label = { Text("No disponible - Reservado por otro amigo") },
+                                colors = SuggestionChipDefaults.suggestionChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -305,86 +383,175 @@ fun FriendWishListDetailScreen(
 @Composable
 private fun FriendGiftRow(
     gift: Gift,
+    reservationStatus: GiftReservationStatus,
+    isOperating: Boolean,
     onClick: () -> Unit,
+    onReserveClick: () -> Unit,
+    onCancelReservationClick: () -> Unit,
     onOpenUrlClick: (String) -> Unit
 ) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
-            if (gift.imageUrl.isNotBlank()) {
-                AsyncImage(
-                    model = gift.imageUrl,
-                    contentDescription = gift.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(modifier = Modifier.size(12.dp))
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = gift.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+            // Fila Superior: Imagen (opcional) + Información del regalo + Enlace web
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (gift.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = gift.imageUrl,
+                        contentDescription = gift.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
                     )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    val chipColors = when (gift.priority) {
-                        GiftPriority.HIGH -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            labelColor = MaterialTheme.colorScheme.onErrorContainer
+                    Spacer(modifier = Modifier.size(12.dp))
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = gift.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
-                        GiftPriority.MEDIUM -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        GiftPriority.LOW -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        Spacer(modifier = Modifier.size(8.dp))
+                        val chipColors = when (gift.priority) {
+                            GiftPriority.HIGH -> SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                labelColor = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            GiftPriority.MEDIUM -> SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            GiftPriority.LOW -> SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        SuggestionChip(
+                            onClick = {},
+                            label = { Text(gift.priority.label, style = MaterialTheme.typography.labelSmall) },
+                            colors = chipColors
                         )
                     }
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(gift.priority.label, style = MaterialTheme.typography.labelSmall) },
-                        colors = chipColors
-                    )
+
+                    if (gift.price > 0.0) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = String.format(Locale.getDefault(), "%.2f €", gift.price),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    if (gift.description.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = gift.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
-                if (gift.price > 0.0) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = String.format(Locale.getDefault(), "%.2f €", gift.price),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                if (gift.description.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = gift.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (gift.productUrl.isNotBlank()) {
+                    IconButton(onClick = { onOpenUrlClick(gift.productUrl) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Abrir enlace del producto"
+                        )
+                    }
                 }
             }
 
-            if (gift.productUrl.isNotBlank()) {
-                IconButton(onClick = { onOpenUrlClick(gift.productUrl) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = "Abrir enlace del producto"
-                    )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Fila Inferior Dedicada: Botón y Estado de Reserva (Posición fija independiente de la imagen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isOperating) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    when (reservationStatus) {
+                        GiftReservationStatus.AVAILABLE -> {
+                            Button(
+                                onClick = onReserveClick,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text("Reservar", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        GiftReservationStatus.RESERVED_BY_ME -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SuggestionChip(
+                                    onClick = {},
+                                    label = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Text("Reservado por ti", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    },
+                                    colors = SuggestionChipDefaults.suggestionChipColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                TextButton(
+                                    onClick = onCancelReservationClick,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(
+                                        "Cancelar",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                        GiftReservationStatus.RESERVED_BY_OTHER -> {
+                            SuggestionChip(
+                                onClick = {},
+                                label = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Lock,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.size(4.dp))
+                                        Text("No disponible", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                },
+                                colors = SuggestionChipDefaults.suggestionChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
