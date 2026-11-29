@@ -1,5 +1,6 @@
 package es.ulpgc.wishlistapp.ui.wishlists
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,10 +21,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,9 +45,11 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.ui.components.SearchField
 
 @Composable
@@ -123,6 +131,7 @@ fun WishListsScreen(
                                     name = wishList.name,
                                     description = wishList.description,
                                     itemCount = wishList.itemCount,
+                                    visibility = wishList.visibility,
                                     onClick = { onWishListClick(wishList.id) },
                                     onDeleteClick = {
                                         viewModel.onEvent(
@@ -194,6 +203,85 @@ fun WishListsScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    Text("Privacidad", style = MaterialTheme.typography.labelMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = state.newListVisibility == WishListVisibility.PUBLIC,
+                            onClick = { viewModel.onEvent(WishListsEvent.VisibilityChanged(WishListVisibility.PUBLIC)) },
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.LockOpen,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Pública")
+                                }
+                            }
+                        )
+                        FilterChip(
+                            selected = state.newListVisibility == WishListVisibility.PRIVATE_FRIENDS,
+                            onClick = { viewModel.onEvent(WishListsEvent.VisibilityChanged(WishListVisibility.PRIVATE_FRIENDS)) },
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Amigos seleccionados")
+                                }
+                            }
+                        )
+                    }
+
+                    if (state.newListVisibility == WishListVisibility.PRIVATE_FRIENDS) {
+                        Text("Amigos con acceso:", style = MaterialTheme.typography.labelSmall)
+                        if (state.availableFriends.isEmpty()) {
+                            Text(
+                                "No tienes amigos agregados aún.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp)
+                            ) {
+                                items(state.availableFriends) { friend ->
+                                    val isChecked = state.newListAllowedFriendUids.contains(friend.uid)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                viewModel.onEvent(WishListsEvent.AllowedFriendToggled(friend.uid))
+                                            }
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Checkbox(
+                                            checked = isChecked,
+                                            onCheckedChange = {
+                                                viewModel.onEvent(WishListsEvent.AllowedFriendToggled(friend.uid))
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "${friend.name} (@${friend.username})",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     state.operationError?.let { error ->
                         Text(
@@ -282,6 +370,7 @@ private fun WishListRow(
     name: String,
     description: String,
     itemCount: Int,
+    visibility: WishListVisibility,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -296,10 +385,20 @@ private fun WishListRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = if (visibility == WishListVisibility.PUBLIC) Icons.Default.LockOpen else Icons.Default.Lock,
+                        contentDescription = if (visibility == WishListVisibility.PUBLIC) "Lista pública" else "Lista privada",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 if (description.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(

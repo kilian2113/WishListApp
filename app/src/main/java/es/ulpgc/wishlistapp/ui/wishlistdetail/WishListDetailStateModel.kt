@@ -1,9 +1,11 @@
 package es.ulpgc.wishlistapp.ui.wishlistdetail
 
 import android.net.Uri
+import es.ulpgc.wishlistapp.domain.model.Friend
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import es.ulpgc.wishlistapp.domain.model.WishList
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 
 data class WishListDetailState(
     val wishList: WishList? = null,
@@ -17,6 +19,9 @@ data class WishListDetailState(
     val editName: String = "",
     val editDescription: String = "",
     val editEventDate: String = "",
+    val editVisibility: WishListVisibility = WishListVisibility.PUBLIC,
+    val editAllowedFriendUids: List<String> = emptyList(),
+    val availableFriends: List<Friend> = emptyList(),
     val editNameError: String? = null,
     val editEventDateError: String? = null,
     val isSavingHeader: Boolean = false,

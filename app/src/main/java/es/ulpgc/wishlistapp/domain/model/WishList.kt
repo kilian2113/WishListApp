@@ -7,5 +7,7 @@ data class WishList(
     val description: String = "",
     val itemCount: Int = 0,
     val eventDate: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val visibility: WishListVisibility = WishListVisibility.PUBLIC,
+    val allowedFriendUids: List<String> = emptyList()
 )

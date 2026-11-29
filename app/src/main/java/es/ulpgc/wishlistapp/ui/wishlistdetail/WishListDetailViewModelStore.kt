@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
+import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.launch
@@ -17,7 +19,8 @@ import java.util.Locale
 
 class WishListDetailViewModel(
     private val wishListRepository: WishListRepository,
-    private val imageRepository: ImageRepository? = null
+    private val imageRepository: ImageRepository? = null,
+    private val friendRepository: FriendRepository? = null
 ) : ViewModel() {
 
     private val _state = MutableLiveData(WishListDetailState())
@@ -45,6 +48,18 @@ class WishListDetailViewModel(
             }
             is WishListDetailEvent.EditEventDateChanged -> updateState {
                 it.copy(editEventDate = event.value, editEventDateError = null)
+            }
+            is WishListDetailEvent.EditVisibilityChanged -> updateState {
+                it.copy(editVisibility = event.visibility)
+            }
+            is WishListDetailEvent.EditAllowedFriendToggled -> updateState { state ->
+                val currentList = state.editAllowedFriendUids
+                val updatedList = if (currentList.contains(event.friendUid)) {
+                    currentList - event.friendUid
+                } else {
+                    currentList + event.friendUid
+                }
+                state.copy(editAllowedFriendUids = updatedList)
             }
             WishListDetailEvent.ConfirmSaveHeader -> saveHeader()
 
@@ -133,9 +148,19 @@ class WishListDetailViewModel(
                 editName = currentWishList.name,
                 editDescription = currentWishList.description,
                 editEventDate = currentWishList.eventDate,
+                editVisibility = currentWishList.visibility,
+                editAllowedFriendUids = currentWishList.allowedFriendUids,
                 editNameError = null,
                 editEventDateError = null
             )
+        }
+        if (friendRepository != null) {
+            viewModelScope.launch {
+                friendRepository.loadFriends()
+                    .onSuccess { friends ->
+                        updateState { it.copy(availableFriends = friends) }
+                    }
+            }
         }
     }
 
@@ -182,9 +207,12 @@ class WishListDetailViewModel(
     }
 
     private fun saveHeader() {
-        val name = _state.value?.editName.orEmpty().trim()
-        val description = _state.value?.editDescription.orEmpty().trim()
-        val eventDateStr = _state.value?.editEventDate.orEmpty().trim()
+        val currentState = _state.value ?: return
+        val name = currentState.editName.trim()
+        val description = currentState.editDescription.trim()
+        val eventDateStr = currentState.editEventDate.trim()
+        val visibility = currentState.editVisibility
+        val allowedFriendUids = currentState.editAllowedFriendUids
 
         var hasError = false
         var nameErr: String? = null
@@ -214,13 +242,15 @@ class WishListDetailViewModel(
         updateState { it.copy(isSavingHeader = true, editNameError = null, editEventDateError = null) }
 
         viewModelScope.launch {
-            wishListRepository.updateWishList(currentListId, name, description, eventDateStr)
+            wishListRepository.updateWishList(currentListId, name, description, eventDateStr, visibility, allowedFriendUids)
                 .onSuccess {
                     updateState {
                         val updatedWishList = it.wishList?.copy(
                             name = name,
                             description = description,
-                            eventDate = eventDateStr
+                            eventDate = eventDateStr,
+                            visibility = visibility,
+                            allowedFriendUids = allowedFriendUids
                         )
                         it.copy(
                             wishList = updatedWishList,

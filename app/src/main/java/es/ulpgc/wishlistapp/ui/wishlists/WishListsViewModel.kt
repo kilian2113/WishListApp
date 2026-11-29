@@ -4,11 +4,14 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
+import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.launch
 
 class WishListsViewModel(
-    private val wishListRepository: WishListRepository
+    private val wishListRepository: WishListRepository,
+    private val friendRepository: FriendRepository
 ) : ViewModel() {
 
     private val _state = MutableLiveData(WishListsState())
@@ -31,6 +34,18 @@ class WishListsViewModel(
             }
             is WishListsEvent.DescriptionChanged -> updateState {
                 it.copy(newListDescription = event.value)
+            }
+            is WishListsEvent.VisibilityChanged -> updateState {
+                it.copy(newListVisibility = event.visibility)
+            }
+            is WishListsEvent.AllowedFriendToggled -> updateState { state ->
+                val currentList = state.newListAllowedFriendUids
+                val updatedList = if (currentList.contains(event.friendUid)) {
+                    currentList - event.friendUid
+                } else {
+                    currentList + event.friendUid
+                }
+                state.copy(newListAllowedFriendUids = updatedList)
             }
             WishListsEvent.ConfirmCreateList -> createList()
             WishListsEvent.SuccessMessageShown -> updateState {
@@ -76,10 +91,18 @@ class WishListsViewModel(
                 isAddDialogVisible = true,
                 newListName = "",
                 newListDescription = "",
+                newListVisibility = WishListVisibility.PUBLIC,
+                newListAllowedFriendUids = emptyList(),
                 newListNameError = null,
                 operationError = null,
                 successMessage = null
             )
+        }
+        viewModelScope.launch {
+            friendRepository.loadFriends()
+                .onSuccess { friends ->
+                    updateState { it.copy(availableFriends = friends) }
+                }
         }
     }
 
@@ -92,6 +115,8 @@ class WishListsViewModel(
                     isAddDialogVisible = false,
                     newListName = "",
                     newListDescription = "",
+                    newListVisibility = WishListVisibility.PUBLIC,
+                    newListAllowedFriendUids = emptyList(),
                     newListNameError = null,
                     operationError = null
                 )
@@ -100,8 +125,11 @@ class WishListsViewModel(
     }
 
     private fun createList() {
-        val name = _state.value?.newListName.orEmpty().trim()
-        val description = _state.value?.newListDescription.orEmpty().trim()
+        val currentState = _state.value ?: return
+        val name = currentState.newListName.trim()
+        val description = currentState.newListDescription.trim()
+        val visibility = currentState.newListVisibility
+        val allowedFriendUids = currentState.newListAllowedFriendUids
 
         if (name.isBlank()) {
             updateState { it.copy(newListNameError = "El nombre de la lista es obligatorio.") }
@@ -117,13 +145,15 @@ class WishListsViewModel(
         }
 
         viewModelScope.launch {
-            wishListRepository.createWishList(name, description)
+            wishListRepository.createWishList(name, description, visibility, allowedFriendUids)
                 .onSuccess {
                     updateState {
                         it.copy(
                             isAddDialogVisible = false,
                             newListName = "",
                             newListDescription = "",
+                            newListVisibility = WishListVisibility.PUBLIC,
+                            newListAllowedFriendUids = emptyList(),
                             isCreatingList = false,
                             successMessage = "Lista creada correctamente."
                         )

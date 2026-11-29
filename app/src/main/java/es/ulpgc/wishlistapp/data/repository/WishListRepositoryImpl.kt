@@ -7,6 +7,7 @@ import com.google.firebase.firestore.Query
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import es.ulpgc.wishlistapp.domain.model.WishList
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.text.SimpleDateFormat
@@ -27,7 +28,12 @@ class WishListRepositoryImpl(
         return loadUserWishLists(userId)
     }
 
-    override suspend fun createWishList(name: String, description: String): Result<WishList> {
+    override suspend fun createWishList(
+        name: String,
+        description: String,
+        visibility: WishListVisibility,
+        allowedFriendUids: List<String>
+    ): Result<WishList> {
         val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
 
         return suspendCancellableCoroutine { continuation ->
@@ -44,7 +50,9 @@ class WishListRepositoryImpl(
                 "description" to description,
                 "itemCount" to 0,
                 "eventDate" to "",
-                "createdAt" to now
+                "createdAt" to now,
+                "visibility" to visibility.name,
+                "allowedFriendUids" to allowedFriendUids
             )
 
             docRef.set(listData)
@@ -56,7 +64,9 @@ class WishListRepositoryImpl(
                         description = description,
                         itemCount = 0,
                         eventDate = "",
-                        createdAt = now
+                        createdAt = now,
+                        visibility = visibility,
+                        allowedFriendUids = allowedFriendUids
                     )
                     if (continuation.isActive) {
                         continuation.resume(Result.success(wishList))
@@ -101,7 +111,9 @@ class WishListRepositoryImpl(
         listId: String,
         name: String,
         description: String,
-        eventDate: String
+        eventDate: String,
+        visibility: WishListVisibility,
+        allowedFriendUids: List<String>
     ): Result<Unit> {
         val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
 
@@ -109,7 +121,9 @@ class WishListRepositoryImpl(
             val updates = hashMapOf<String, Any>(
                 "name" to name,
                 "description" to description,
-                "eventDate" to eventDate
+                "eventDate" to eventDate,
+                "visibility" to visibility.name,
+                "allowedFriendUids" to allowedFriendUids
             )
             firestore.collection("users")
                 .document(userId)
@@ -117,8 +131,31 @@ class WishListRepositoryImpl(
                 .document(listId)
                 .update(updates)
                 .addOnSuccessListener {
-                    if (continuation.isActive) {
-                        continuation.resume(Result.success(Unit))
+                    // Si la lista pasa a ser privada, comprobar y liberar reservas de usuarios sin permiso
+                    if (visibility == WishListVisibility.PRIVATE_FRIENDS) {
+                        firestore.collection("reservations")
+                            .whereEqualTo("listId", listId)
+                            .get()
+                            .addOnSuccessListener { querySnapshot ->
+                                for (doc in querySnapshot.documents) {
+                                    val reserverUid = doc.getString("reserverUid")
+                                    if (reserverUid != null && !allowedFriendUids.contains(reserverUid)) {
+                                        doc.reference.delete()
+                                    }
+                                }
+                                if (continuation.isActive) {
+                                    continuation.resume(Result.success(Unit))
+                                }
+                            }
+                            .addOnFailureListener {
+                                if (continuation.isActive) {
+                                    continuation.resume(Result.success(Unit))
+                                }
+                            }
+                    } else {
+                        if (continuation.isActive) {
+                            continuation.resume(Result.success(Unit))
+                        }
                     }
                 }
                 .addOnFailureListener { exception ->
@@ -238,6 +275,9 @@ class WishListRepositoryImpl(
     }
 
     override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> {
+        val myUid = currentUserId.orEmpty()
+        val isOwner = (myUid == userId)
+
         return suspendCancellableCoroutine { continuation ->
             firestore.collection("users")
                 .document(userId)
@@ -262,15 +302,37 @@ class WishListRepositoryImpl(
                                 else -> ""
                             }
                             val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
-                            WishList(
+                            val visStr = doc.getString("visibility").orEmpty()
+                            val visibility = try {
+                                WishListVisibility.valueOf(visStr)
+                            } catch (_: Exception) {
+                                WishListVisibility.PUBLIC
+                            }
+                            @Suppress("UNCHECKED_CAST")
+                            val allowedFriendUids = (doc.get("allowedFriendUids") as? List<String>).orEmpty()
+
+                            val wishList = WishList(
                                 id = id,
                                 userId = userId,
                                 name = name,
                                 description = description,
                                 itemCount = itemCount,
                                 eventDate = eventDate,
-                                createdAt = createdAt
+                                createdAt = createdAt,
+                                visibility = visibility,
+                                allowedFriendUids = allowedFriendUids
                             )
+
+                            if (isOwner) {
+                                wishList
+                            } else {
+                                when (visibility) {
+                                    WishListVisibility.PUBLIC -> wishList
+                                    WishListVisibility.PRIVATE_FRIENDS -> {
+                                        if (allowedFriendUids.contains(myUid)) wishList else null
+                                    }
+                                }
+                            }
                         } catch (_: Exception) {
                             null
                         }
@@ -288,6 +350,9 @@ class WishListRepositoryImpl(
     }
 
     override suspend fun getUserWishList(userId: String, listId: String): Result<WishList> {
+        val myUid = currentUserId.orEmpty()
+        val isOwner = (myUid == userId)
+
         return suspendCancellableCoroutine { continuation ->
             firestore.collection("users")
                 .document(userId)
@@ -311,6 +376,15 @@ class WishListRepositoryImpl(
                                 else -> ""
                             }
                             val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                            val visStr = doc.getString("visibility").orEmpty()
+                            val visibility = try {
+                                WishListVisibility.valueOf(visStr)
+                            } catch (_: Exception) {
+                                WishListVisibility.PUBLIC
+                            }
+                            @Suppress("UNCHECKED_CAST")
+                            val allowedFriendUids = (doc.get("allowedFriendUids") as? List<String>).orEmpty()
+
                             val wishList = WishList(
                                 id = listId,
                                 userId = userId,
@@ -318,10 +392,19 @@ class WishListRepositoryImpl(
                                 description = description,
                                 itemCount = itemCount,
                                 eventDate = eventDate,
-                                createdAt = createdAt
+                                createdAt = createdAt,
+                                visibility = visibility,
+                                allowedFriendUids = allowedFriendUids
                             )
-                            if (continuation.isActive) {
-                                continuation.resume(Result.success(wishList))
+
+                            if (!isOwner && visibility == WishListVisibility.PRIVATE_FRIENDS && !allowedFriendUids.contains(myUid)) {
+                                if (continuation.isActive) {
+                                    continuation.resume(Result.failure(Exception("No tienes permiso para acceder a esta lista privada.")))
+                                }
+                            } else {
+                                if (continuation.isActive) {
+                                    continuation.resume(Result.success(wishList))
+                                }
                             }
                         } else {
                             if (continuation.isActive) {

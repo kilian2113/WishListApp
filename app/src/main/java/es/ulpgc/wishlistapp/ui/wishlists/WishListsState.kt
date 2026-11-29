@@ -1,6 +1,8 @@
 package es.ulpgc.wishlistapp.ui.wishlists
 
+import es.ulpgc.wishlistapp.domain.model.Friend
 import es.ulpgc.wishlistapp.domain.model.WishList
+import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import java.util.Locale
 
 data class WishListsState(
@@ -11,6 +13,9 @@ data class WishListsState(
     val isAddDialogVisible: Boolean = false,
     val newListName: String = "",
     val newListDescription: String = "",
+    val newListVisibility: WishListVisibility = WishListVisibility.PUBLIC,
+    val newListAllowedFriendUids: List<String> = emptyList(),
+    val availableFriends: List<Friend> = emptyList(),
     val newListNameError: String? = null,
     val operationError: String? = null,
     val successMessage: String? = null,
@@ -40,6 +45,8 @@ sealed interface WishListsEvent {
     data object DismissAddDialog : WishListsEvent
     data class NameChanged(val value: String) : WishListsEvent
     data class DescriptionChanged(val value: String) : WishListsEvent
+    data class VisibilityChanged(val visibility: WishListVisibility) : WishListsEvent
+    data class AllowedFriendToggled(val friendUid: String) : WishListsEvent
     data object ConfirmCreateList : WishListsEvent
     data object SuccessMessageShown : WishListsEvent
     data class DeleteListClicked(val wishList: WishList) : WishListsEvent

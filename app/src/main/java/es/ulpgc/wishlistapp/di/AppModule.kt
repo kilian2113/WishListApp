@@ -43,6 +43,6 @@ val appModule = module {
     viewModel { FriendProfileViewModel(get(), get()) }
     viewModel { FriendWishListDetailViewModel(get(), get(), get()) }
     viewModel { ProfileViewModel(get()) }
-    viewModel { WishListsViewModel(get()) }
-    viewModel { WishListDetailViewModel(get(), get()) }
+    viewModel { WishListsViewModel(get(), get()) }
+    viewModel { WishListDetailViewModel(get(), get(), get()) }
 }
