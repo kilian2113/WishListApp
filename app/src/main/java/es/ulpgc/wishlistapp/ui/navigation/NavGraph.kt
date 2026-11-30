@@ -1,22 +1,13 @@
 package es.ulpgc.wishlistapp.ui.navigation
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,6 +17,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import es.ulpgc.wishlistapp.ui.friends.FriendsScreen
 import es.ulpgc.wishlistapp.ui.friends.FriendsViewModel
+import es.ulpgc.wishlistapp.ui.home.HomeScreen
+import es.ulpgc.wishlistapp.ui.home.HomeViewModel
 import es.ulpgc.wishlistapp.ui.login.LoginScreen
 import es.ulpgc.wishlistapp.ui.login.LoginViewModel
 import es.ulpgc.wishlistapp.ui.profile.FriendProfileScreen
@@ -154,25 +147,21 @@ fun NavGraph(
                 arguments = listOf(navArgument("userName") { type = NavType.StringType })
             ) { homeBackStackEntry ->
                 val userName = homeBackStackEntry.arguments?.getString("userName") ?: "Usuario"
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "¡Bienvenido/a, $userName!",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Has iniciado sesión exitosamente.",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
+                val homeViewModel: HomeViewModel = koinViewModel()
+                HomeScreen(
+                    userName = userName,
+                    viewModel = homeViewModel,
+                    onWishListsClick = {
+                        navController.navigate(Screen.MyLists.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onFriendsClick = {
+                        navController.navigate(Screen.Friends.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
 
             composable(Screen.MyLists.route) {
