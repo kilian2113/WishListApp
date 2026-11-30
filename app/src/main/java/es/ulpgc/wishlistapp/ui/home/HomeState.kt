@@ -8,8 +8,7 @@ data class HomeState(
     val isLoadingFriends: Boolean = true,
     val isLoadingWishLists: Boolean = true,
     val friendsError: String? = null,
-    val wishListsError: String? = null,
-    val showWelcome: Boolean = true
+    val wishListsError: String? = null
 )
 
 data class UpcomingHomeItem(

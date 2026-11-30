@@ -11,7 +11,6 @@ import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -27,10 +26,6 @@ class HomeViewModel(
 
     init {
         loadSummary()
-        viewModelScope.launch {
-            delay(WELCOME_DURATION_MILLIS)
-            updateState { it.copy(showWelcome = false) }
-        }
     }
 
     fun onEvent(event: HomeEvent) {
@@ -109,6 +104,9 @@ class HomeViewModel(
 
     private fun List<Friend>.upcomingBirthdays(): List<UpcomingHomeItem> {
         val today = Calendar.getInstance().startOfDay()
+        val lastIncludedDay = today.clone() as Calendar
+        lastIncludedDay.add(Calendar.DAY_OF_YEAR, UPCOMING_BIRTHDAY_DAYS)
+
         return mapNotNull { friend ->
             val birthDate = parseDate(friend.birthDate) ?: return@mapNotNull null
             val birthday = Calendar.getInstance().apply {
@@ -118,6 +116,7 @@ class HomeViewModel(
                 set(Calendar.DAY_OF_MONTH, birthDate.get(Calendar.DAY_OF_MONTH))
             }
             if (birthday.before(today)) birthday.add(Calendar.YEAR, 1)
+            if (birthday.after(lastIncludedDay)) return@mapNotNull null
 
             UpcomingHomeItem(
                 id = friend.uid,
@@ -142,6 +141,7 @@ class HomeViewModel(
                 dateTimestamp = eventDate.timeInMillis
             )
         }.sortedBy(UpcomingHomeItem::dateTimestamp)
+            .take(MAX_UPCOMING_EVENTS)
     }
 
     private fun parseDate(value: String): Calendar? {
@@ -169,7 +169,8 @@ class HomeViewModel(
     }
 
     private companion object {
-        const val WELCOME_DURATION_MILLIS = 3_000L
+        const val UPCOMING_BIRTHDAY_DAYS = 30
+        const val MAX_UPCOMING_EVENTS = 10
         const val EVENT_DATE_PATTERN = "dd/MM/yyyy"
         const val BIRTHDAY_DATE_PATTERN = "dd/MM"
         val DATE_PATTERN = Regex("^\\d{2}/\\d{2}/\\d{4}$")
