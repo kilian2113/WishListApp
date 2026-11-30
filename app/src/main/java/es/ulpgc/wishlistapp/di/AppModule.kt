@@ -15,6 +15,7 @@ import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import es.ulpgc.wishlistapp.ui.friends.FriendsViewModel
+import es.ulpgc.wishlistapp.ui.home.HomeViewModel
 import es.ulpgc.wishlistapp.ui.login.LoginViewModel
 import es.ulpgc.wishlistapp.ui.profile.FriendProfileViewModel
 import es.ulpgc.wishlistapp.ui.profile.FriendWishListDetailViewModel
@@ -40,6 +41,7 @@ val appModule = module {
     viewModel { RegisterViewModel(get()) }
     viewModel { LoginViewModel(get()) }
     viewModel { FriendsViewModel(get()) }
+    viewModel { HomeViewModel(get(), get()) }
     viewModel { FriendProfileViewModel(get(), get()) }
     viewModel { FriendWishListDetailViewModel(get(), get(), get()) }
     viewModel { ProfileViewModel(get()) }

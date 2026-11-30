@@ -77,7 +77,8 @@ class FriendRepositoryImpl(
                         uid = friendUid,
                         name = name,
                         username = username,
-                        avatarId = profile.getString("avatarId") ?: DEFAULT_PROFILE_AVATAR_ID
+                        avatarId = profile.getString("avatarId") ?: DEFAULT_PROFILE_AVATAR_ID,
+                        birthDate = profile.getString("birthDate").orEmpty()
                     )
                 }
             )
