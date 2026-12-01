@@ -296,7 +296,7 @@ fun WishListDetailScreen(
                         supportingText = if (state.editEventDateError != null) { { Text(state.editEventDateError!!) } } else null,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
+                            keyboardType = KeyboardType.Text,
                             imeAction = ImeAction.Done
                         ),
                         modifier = Modifier.fillMaxWidth()
