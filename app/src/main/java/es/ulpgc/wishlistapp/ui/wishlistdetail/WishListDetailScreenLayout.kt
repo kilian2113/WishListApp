@@ -128,21 +128,10 @@ fun WishListDetailScreen(
                 }
             )
         },
-        floatingActionButton = {
-            if (wishList != null && !state.isLoading) {
-                FloatingActionButton(
-                    onClick = { viewModel.onEvent(WishListDetailEvent.AddGiftClicked) }
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Añadir regalo")
-                }
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize()
         ) {
             when {
                 state.isLoading -> {
@@ -152,6 +141,7 @@ fun WishListDetailScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
+                            .padding(top = paddingValues.calculateTopPadding())
                             .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -163,7 +153,11 @@ fun WishListDetailScreen(
                     }
                 }
                 wishList != null -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = paddingValues.calculateTopPadding())
+                    ) {
                         // Tarjeta de Información de la Lista y Fecha del Evento
                         Card(
                             modifier = Modifier
@@ -253,6 +247,17 @@ fun WishListDetailScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (wishList != null && !state.isLoading) {
+                FloatingActionButton(
+                    onClick = { viewModel.onEvent(WishListDetailEvent.AddGiftClicked) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Añadir regalo")
                 }
             }
         }
