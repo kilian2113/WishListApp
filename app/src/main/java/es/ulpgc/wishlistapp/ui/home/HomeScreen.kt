@@ -47,7 +47,9 @@ fun HomeScreen(
     userName: String,
     viewModel: HomeViewModel,
     onWishListsClick: () -> Unit,
-    onFriendsClick: () -> Unit
+    onFriendsClick: () -> Unit,
+    onBirthdayClick: (String) -> Unit,
+    onEventClick: (String) -> Unit
 ) {
     val state by viewModel.state.observeAsState(HomeState())
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -130,6 +132,7 @@ fun HomeScreen(
             emptyMessage = "No hay cumpleaños en los próximos 30 días.",
             showAvatars = true,
             onRetry = { viewModel.onEvent(HomeEvent.RetryLoading) },
+            onItemClick = onBirthdayClick,
             modifier = Modifier.weight(1f)
         )
 
@@ -141,6 +144,7 @@ fun HomeScreen(
             emptyMessage = "No hay eventos próximos en tus listas.",
             showAvatars = false,
             onRetry = { viewModel.onEvent(HomeEvent.RetryLoading) },
+            onItemClick = onEventClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -155,6 +159,7 @@ private fun HomeSectionPanel(
     emptyMessage: String,
     showAvatars: Boolean,
     onRetry: () -> Unit,
+    onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -200,7 +205,8 @@ private fun HomeSectionPanel(
                     ) { item ->
                         UpcomingItemCard(
                             item = item,
-                            showAvatar = showAvatars
+                            showAvatar = showAvatars,
+                            onClick = { onItemClick(item.id) }
                         )
                     }
                 }
@@ -346,9 +352,11 @@ private fun EmptySectionMessage(
 @Composable
 private fun UpcomingItemCard(
     item: UpcomingHomeItem,
-    showAvatar: Boolean
+    showAvatar: Boolean,
+    onClick: () -> Unit
 ) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
