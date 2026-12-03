@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -76,11 +77,10 @@ class LoginViewModel(
                     )
                 }
             }.onFailure { exception ->
-                val errorMessage = when {
-                    exception.message?.contains("The password is invalid") == true -> "Contraseña incorrecta"
-                    exception.message?.contains("There is no user record") == true -> "No existe ninguna cuenta asociada a este correo"
-                    else -> exception.localizedMessage ?: "Error al iniciar sesión. Revisa tus credenciales."
-                }
+                val errorMessage = ErrorMessageMapper.toSpanishMessage(
+                    exception = exception,
+                    defaultFallback = "Error al iniciar sesión. Revisa tus credenciales."
+                )
                 updateState {
                     it.copy(
                         isLoading = false,

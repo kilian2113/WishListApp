@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftReservationStatus
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
@@ -62,7 +63,10 @@ class FriendWishListDetailViewModel(
             }.onFailure { exception ->
                 _state.value = _state.value?.copy(
                     operatingGiftId = null,
-                    actionError = exception.localizedMessage ?: "No se pudo realizar la reserva."
+                    actionError = ErrorMessageMapper.toSpanishMessage(
+                        exception = exception,
+                        defaultFallback = "No se pudo realizar la reserva."
+                    )
                 )
             }
         }
@@ -79,7 +83,10 @@ class FriendWishListDetailViewModel(
             }.onFailure { exception ->
                 _state.value = _state.value?.copy(
                     operatingGiftId = null,
-                    actionError = exception.localizedMessage ?: "No se pudo cancelar la reserva."
+                    actionError = ErrorMessageMapper.toSpanishMessage(
+                        exception = exception,
+                        defaultFallback = "No se pudo cancelar la reserva."
+                    )
                 )
             }
         }
@@ -135,13 +142,19 @@ class FriendWishListDetailViewModel(
                 }.onFailure { giftsError ->
                     _state.value = _state.value?.copy(
                         isLoading = false,
-                        error = giftsError.localizedMessage ?: "No se pudieron cargar los regalos del amigo."
+                        error = ErrorMessageMapper.toSpanishMessage(
+                            exception = giftsError,
+                            defaultFallback = "No se pudieron cargar los regalos del amigo."
+                        )
                     )
                 }
             }.onFailure { listError ->
                 _state.value = _state.value?.copy(
                     isLoading = false,
-                    error = listError.localizedMessage ?: "No se pudo cargar la lista del amigo."
+                    error = ErrorMessageMapper.toSpanishMessage(
+                        exception = listError,
+                        defaultFallback = "No se pudo cargar la lista del amigo."
+                    )
                 )
             }
         }

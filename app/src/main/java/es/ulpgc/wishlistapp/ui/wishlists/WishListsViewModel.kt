@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
@@ -74,11 +75,14 @@ class WishListsViewModel(
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { exception ->
                     updateState {
                         it.copy(
                             isLoadingLists = false,
-                            listsError = "No se pudieron cargar las listas de deseos."
+                            listsError = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "No se pudieron cargar las listas de deseos."
+                            )
                         )
                     }
                 }
@@ -164,7 +168,10 @@ class WishListsViewModel(
                     updateState {
                         it.copy(
                             isCreatingList = false,
-                            operationError = exception.localizedMessage ?: "No se pudo crear la lista."
+                            operationError = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "No se pudo crear la lista."
+                            )
                         )
                     }
                 }
@@ -187,11 +194,14 @@ class WishListsViewModel(
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { exception ->
                     updateState {
                         it.copy(
                             isDeletingList = false,
-                            deleteListError = "No se pudo eliminar la lista. Inténtalo de nuevo."
+                            deleteListError = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "No se pudo eliminar la lista. Inténtalo de nuevo."
+                            )
                         )
                     }
                 }

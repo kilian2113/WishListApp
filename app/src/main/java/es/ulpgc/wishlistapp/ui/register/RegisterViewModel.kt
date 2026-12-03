@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
@@ -204,13 +205,16 @@ class RegisterViewModel(
                     if (exception is UsernameAlreadyTakenException) {
                         it.copy(
                             isLoading = false,
-                            usernameError = exception.localizedMessage,
+                            usernameError = "El nombre de usuario ya está registrado por otra persona.",
                             error = null
                         )
                     } else {
                         it.copy(
                             isLoading = false,
-                            error = exception.localizedMessage ?: "Error al procesar el registro"
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "Error al procesar el registro."
+                            )
                         )
                     }
                 }
