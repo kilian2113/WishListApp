@@ -41,13 +41,13 @@ class WishListDetailViewModel(
             WishListDetailEvent.EditHeaderClicked -> showEditHeaderDialog()
             WishListDetailEvent.DismissEditHeaderDialog -> dismissEditHeaderDialog()
             is WishListDetailEvent.EditNameChanged -> updateState {
-                it.copy(editName = event.value, editNameError = null)
+                it.copy(editName = event.value.take(40), editNameError = null)
             }
             is WishListDetailEvent.EditDescriptionChanged -> updateState {
-                it.copy(editDescription = event.value)
+                it.copy(editDescription = event.value.take(150))
             }
             is WishListDetailEvent.EditEventDateChanged -> updateState {
-                it.copy(editEventDate = event.value, editEventDateError = null)
+                it.copy(editEventDate = event.value.take(10), editEventDateError = null)
             }
             is WishListDetailEvent.EditVisibilityChanged -> updateState {
                 it.copy(editVisibility = event.visibility)
@@ -67,19 +67,19 @@ class WishListDetailViewModel(
             is WishListDetailEvent.EditGiftClicked -> showEditGiftDialog(event.gift)
             WishListDetailEvent.DismissGiftDialog -> dismissGiftDialog()
             is WishListDetailEvent.GiftNameChanged -> updateState {
-                it.copy(giftName = event.value, giftNameError = null)
+                it.copy(giftName = event.value.take(50), giftNameError = null)
             }
             is WishListDetailEvent.GiftPriceChanged -> updateState {
-                it.copy(giftPrice = event.value, giftPriceError = null)
+                it.copy(giftPrice = event.value.take(10), giftPriceError = null)
             }
             is WishListDetailEvent.GiftPriorityChanged -> updateState {
                 it.copy(giftPriority = event.value)
             }
             is WishListDetailEvent.GiftDescriptionChanged -> updateState {
-                it.copy(giftDescription = event.value)
+                it.copy(giftDescription = event.value.take(200))
             }
             is WishListDetailEvent.GiftProductUrlChanged -> updateState {
-                it.copy(giftProductUrl = event.value, giftUrlError = null)
+                it.copy(giftProductUrl = event.value.take(250), giftUrlError = null)
             }
             is WishListDetailEvent.GiftImageUrlChanged -> updateState {
                 it.copy(giftImageUrl = event.value)

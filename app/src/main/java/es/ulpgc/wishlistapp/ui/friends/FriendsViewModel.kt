@@ -36,7 +36,7 @@ class FriendsViewModel(
             }
             is FriendsEvent.FriendCodeChanged -> updateState {
                 it.copy(
-                    friendCode = FriendCodePolicy.normalize(event.value),
+                    friendCode = FriendCodePolicy.normalize(event.value).take(8),
                     friendCodeError = null,
                     operationError = null
                 )

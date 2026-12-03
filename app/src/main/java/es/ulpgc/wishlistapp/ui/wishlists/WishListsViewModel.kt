@@ -30,10 +30,10 @@ class WishListsViewModel(
             WishListsEvent.AddListClicked -> showAddDialog()
             WishListsEvent.DismissAddDialog -> dismissAddDialog()
             is WishListsEvent.NameChanged -> updateState {
-                it.copy(newListName = event.value, newListNameError = null, operationError = null)
+                it.copy(newListName = event.value.take(40), newListNameError = null, operationError = null)
             }
             is WishListsEvent.DescriptionChanged -> updateState {
-                it.copy(newListDescription = event.value)
+                it.copy(newListDescription = event.value.take(150))
             }
             is WishListsEvent.VisibilityChanged -> updateState {
                 it.copy(newListVisibility = event.visibility)

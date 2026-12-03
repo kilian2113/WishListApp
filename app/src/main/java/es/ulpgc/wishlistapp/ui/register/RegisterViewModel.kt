@@ -23,27 +23,27 @@ class RegisterViewModel(
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onNameChanged(name: String) {
-        updateState { it.copy(name = name, nameError = null) }
+        updateState { it.copy(name = name.take(50), nameError = null) }
     }
 
     fun onUsernameChanged(username: String) {
-        updateState { it.copy(username = username, usernameError = null) }
+        updateState { it.copy(username = username.take(20), usernameError = null) }
     }
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email, emailError = null) }
+        updateState { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onBirthDateChanged(birthDate: String) {
-        updateState { it.copy(birthDate = birthDate, birthDateError = null) }
+        updateState { it.copy(birthDate = birthDate.take(10), birthDateError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password, passwordError = null) }
+        updateState { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun onConfirmPasswordChanged(confirmPassword: String) {
-        updateState { it.copy(confirmPassword = confirmPassword, confirmPasswordError = null) }
+        updateState { it.copy(confirmPassword = confirmPassword.take(50), confirmPasswordError = null) }
     }
 
     fun onTermsAcceptedChanged(accepted: Boolean) {

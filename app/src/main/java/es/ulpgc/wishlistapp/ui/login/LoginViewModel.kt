@@ -17,11 +17,11 @@ class LoginViewModel(
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email, emailError = null) }
+        updateState { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password, passwordError = null) }
+        updateState { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun togglePasswordVisibility() {

@@ -30,13 +30,13 @@ class ProfileViewModel(
             ProfileEvent.SaveChanges -> saveChanges()
             ProfileEvent.RegenerateFriendCode -> regenerateFriendCode()
             is ProfileEvent.UsernameChanged -> updateDraft {
-                it.copy(username = event.value)
+                it.copy(username = event.value.take(20))
             }
             is ProfileEvent.NameChanged -> updateDraft {
-                it.copy(name = event.value)
+                it.copy(name = event.value.take(50))
             }
             is ProfileEvent.DescriptionChanged -> updateDraft {
-                it.copy(description = event.value)
+                it.copy(description = event.value.take(200))
             }
             is ProfileEvent.AvatarChanged -> updateDraft {
                 it.copy(avatarId = event.value)
