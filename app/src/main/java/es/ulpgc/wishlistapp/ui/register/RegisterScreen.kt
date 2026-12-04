@@ -2,7 +2,6 @@ package es.ulpgc.wishlistapp.ui.register
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,10 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import es.ulpgc.wishlistapp.R
 
@@ -259,17 +264,27 @@ fun RegisterScreen(
                         onCheckedChange = { viewModel.onTermsAcceptedChanged(it) }
                     )
                     Text(
-                        text = "Acepto los Términos y Condiciones",
+                        text = buildAnnotatedString {
+                            append("Acepto los ")
+                            withLink(
+                                LinkAnnotation.Clickable(
+                                    tag = "terms",
+                                    styles = TextLinkStyles(
+                                        style = SpanStyle(
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textDecoration = TextDecoration.Underline
+                                        )
+                                    ),
+                                    linkInteractionListener = { _ -> showTermsDialog = true }
+                                )
+                            ) {
+                                append("Términos y Condiciones")
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                }
-                TextButton(
-                    onClick = { showTermsDialog = true },
-                    modifier = Modifier.padding(start = 48.dp),
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Text("Leer Términos y Condiciones")
                 }
             }
             state.termsError?.let { errorText ->
