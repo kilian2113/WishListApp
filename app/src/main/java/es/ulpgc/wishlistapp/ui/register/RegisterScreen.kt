@@ -2,11 +2,13 @@ package es.ulpgc.wishlistapp.ui.register
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,14 +38,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import es.ulpgc.wishlistapp.R
 
 @Composable
 fun RegisterScreen(
@@ -51,6 +59,7 @@ fun RegisterScreen(
     onRegisterSuccess: (String) -> Unit
 ) {
     val state by viewModel.state.observeAsState(RegisterState())
+    var showTermsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isRegistered) {
         if (state.isRegistered) {
@@ -243,20 +252,25 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Checkbox Términos y Condiciones
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Checkbox(
-                    checked = state.termsAccepted,
-                    onCheckedChange = { viewModel.onTermsAcceptedChanged(it) }
-                )
-                Text(
-                    text = "Acepto los Términos y Condiciones",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = state.termsAccepted,
+                        onCheckedChange = { viewModel.onTermsAcceptedChanged(it) }
+                    )
+                    Text(
+                        text = "Acepto los Términos y Condiciones",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                TextButton(
+                    onClick = { showTermsDialog = true },
+                    modifier = Modifier.padding(start = 48.dp),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text("Leer Términos y Condiciones")
+                }
             }
             state.termsError?.let { errorText ->
                 Text(
@@ -313,5 +327,26 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showTermsDialog) {
+        AlertDialog(
+            onDismissRequest = { showTermsDialog = false },
+            title = { Text(stringResource(R.string.registration_terms_title)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.registration_terms_content),
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showTermsDialog = false }) {
+                    Text("Cerrar")
+                }
+            }
+        )
     }
 }

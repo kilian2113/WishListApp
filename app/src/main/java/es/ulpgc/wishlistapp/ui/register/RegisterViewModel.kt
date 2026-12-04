@@ -90,12 +90,15 @@ class RegisterViewModel(
         }
 
         var age = today.get(Calendar.YEAR) - birthCalendar.get(Calendar.YEAR)
-        if (today.get(Calendar.DAY_OF_YEAR) < birthCalendar.get(Calendar.DAY_OF_YEAR)) {
+        val birthdayHasPassed = today.get(Calendar.MONTH) > birthCalendar.get(Calendar.MONTH) ||
+            (today.get(Calendar.MONTH) == birthCalendar.get(Calendar.MONTH) &&
+                today.get(Calendar.DAY_OF_MONTH) >= birthCalendar.get(Calendar.DAY_OF_MONTH))
+        if (!birthdayHasPassed) {
             age--
         }
 
-        if (age < 18) {
-            return "Debes ser mayor de 18 años para registrarte"
+        if (age < MINIMUM_REGISTRATION_AGE) {
+            return "Debes tener al menos $MINIMUM_REGISTRATION_AGE años para registrarte"
         }
 
         return null
@@ -225,5 +228,9 @@ class RegisterViewModel(
     private fun updateState(transform: (RegisterState) -> RegisterState) {
         val current = _state.value ?: RegisterState()
         _state.value = transform(current)
+    }
+
+    private companion object {
+        const val MINIMUM_REGISTRATION_AGE = 14
     }
 }
