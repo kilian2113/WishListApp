@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -17,11 +18,11 @@ class LoginViewModel(
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email, emailError = null) }
+        updateState { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password, passwordError = null) }
+        updateState { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun togglePasswordVisibility() {
@@ -76,11 +77,10 @@ class LoginViewModel(
                     )
                 }
             }.onFailure { exception ->
-                val errorMessage = when {
-                    exception.message?.contains("The password is invalid") == true -> "Contraseña incorrecta"
-                    exception.message?.contains("There is no user record") == true -> "No existe ninguna cuenta asociada a este correo"
-                    else -> exception.localizedMessage ?: "Error al iniciar sesión. Revisa tus credenciales."
-                }
+                val errorMessage = ErrorMessageMapper.toSpanishMessage(
+                    exception = exception,
+                    defaultFallback = "Error al iniciar sesión. Revisa tus credenciales."
+                )
                 updateState {
                     it.copy(
                         isLoading = false,

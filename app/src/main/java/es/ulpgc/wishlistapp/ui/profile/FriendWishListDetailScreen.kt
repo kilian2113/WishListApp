@@ -263,16 +263,16 @@ fun FriendWishListDetailScreen(
                         Text("Prioridad: ", style = MaterialTheme.typography.bodyMedium)
                         val chipColors = when (gift.priority) {
                             GiftPriority.HIGH -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                labelColor = MaterialTheme.colorScheme.onErrorContainer
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                labelColor = MaterialTheme.colorScheme.primary
                             )
                             GiftPriority.MEDIUM -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                labelColor = MaterialTheme.colorScheme.primary
                             )
                             GiftPriority.LOW -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                labelColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                             )
                         }
                         SuggestionChip(
@@ -426,16 +426,16 @@ private fun FriendGiftRow(
                         Spacer(modifier = Modifier.size(8.dp))
                         val chipColors = when (gift.priority) {
                             GiftPriority.HIGH -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                labelColor = MaterialTheme.colorScheme.onErrorContainer
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                labelColor = MaterialTheme.colorScheme.primary
                             )
                             GiftPriority.MEDIUM -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                labelColor = MaterialTheme.colorScheme.primary
                             )
                             GiftPriority.LOW -> SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                labelColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                             )
                         }
                         SuggestionChip(

@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
@@ -41,13 +42,13 @@ class WishListDetailViewModel(
             WishListDetailEvent.EditHeaderClicked -> showEditHeaderDialog()
             WishListDetailEvent.DismissEditHeaderDialog -> dismissEditHeaderDialog()
             is WishListDetailEvent.EditNameChanged -> updateState {
-                it.copy(editName = event.value, editNameError = null)
+                it.copy(editName = event.value.take(40), editNameError = null)
             }
             is WishListDetailEvent.EditDescriptionChanged -> updateState {
-                it.copy(editDescription = event.value)
+                it.copy(editDescription = event.value.take(150))
             }
             is WishListDetailEvent.EditEventDateChanged -> updateState {
-                it.copy(editEventDate = event.value, editEventDateError = null)
+                it.copy(editEventDate = event.value.take(10), editEventDateError = null)
             }
             is WishListDetailEvent.EditVisibilityChanged -> updateState {
                 it.copy(editVisibility = event.visibility)
@@ -67,19 +68,19 @@ class WishListDetailViewModel(
             is WishListDetailEvent.EditGiftClicked -> showEditGiftDialog(event.gift)
             WishListDetailEvent.DismissGiftDialog -> dismissGiftDialog()
             is WishListDetailEvent.GiftNameChanged -> updateState {
-                it.copy(giftName = event.value, giftNameError = null)
+                it.copy(giftName = event.value.take(50), giftNameError = null)
             }
             is WishListDetailEvent.GiftPriceChanged -> updateState {
-                it.copy(giftPrice = event.value, giftPriceError = null)
+                it.copy(giftPrice = event.value.take(10), giftPriceError = null)
             }
             is WishListDetailEvent.GiftPriorityChanged -> updateState {
                 it.copy(giftPriority = event.value)
             }
             is WishListDetailEvent.GiftDescriptionChanged -> updateState {
-                it.copy(giftDescription = event.value)
+                it.copy(giftDescription = event.value.take(200))
             }
             is WishListDetailEvent.GiftProductUrlChanged -> updateState {
-                it.copy(giftProductUrl = event.value, giftUrlError = null)
+                it.copy(giftProductUrl = event.value.take(250), giftUrlError = null)
             }
             is WishListDetailEvent.GiftImageUrlChanged -> updateState {
                 it.copy(giftImageUrl = event.value)
@@ -125,7 +126,10 @@ class WishListDetailViewModel(
                     updateState {
                         it.copy(
                             isLoading = false,
-                            error = giftsError.localizedMessage ?: "No se pudieron cargar los regalos de la lista."
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception = giftsError,
+                                defaultFallback = "No se pudieron cargar los regalos de la lista."
+                            )
                         )
                     }
                 }
@@ -133,7 +137,10 @@ class WishListDetailViewModel(
                 updateState {
                     it.copy(
                         isLoading = false,
-                        error = listError.localizedMessage ?: "No se pudo cargar la información de la lista."
+                        error = ErrorMessageMapper.toSpanishMessage(
+                            exception = listError,
+                            defaultFallback = "No se pudo cargar la información de la lista."
+                        )
                     )
                 }
             }
@@ -264,7 +271,10 @@ class WishListDetailViewModel(
                     updateState {
                         it.copy(
                             isSavingHeader = false,
-                            error = exception.localizedMessage ?: "No se pudo actualizar la lista."
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "No se pudo actualizar la lista."
+                            )
                         )
                     }
                 }
@@ -371,11 +381,18 @@ class WishListDetailViewModel(
             val finalImageUrl = if (selectedImageUri != null && imageRepository != null) {
                 val uploadResult = imageRepository.uploadImage(selectedImageUri)
                 if (uploadResult.isFailure) {
+                    val uploadEx = uploadResult.exceptionOrNull()
                     updateState {
                         it.copy(
                             isSavingGift = false,
-                            error = uploadResult.exceptionOrNull()?.localizedMessage
-                                ?: "No se pudo subir la imagen a Cloudinary."
+                            error = if (uploadEx != null) {
+                                ErrorMessageMapper.toSpanishMessage(
+                                    exception = uploadEx,
+                                    defaultFallback = "No se pudo subir la imagen."
+                                )
+                            } else {
+                                "No se pudo subir la imagen."
+                            }
                         )
                     }
                     return@launch
@@ -409,7 +426,10 @@ class WishListDetailViewModel(
                         updateState {
                             it.copy(
                                 isSavingGift = false,
-                                error = exception.localizedMessage ?: "No se pudo añadir el regalo."
+                                error = ErrorMessageMapper.toSpanishMessage(
+                                    exception = exception,
+                                    defaultFallback = "No se pudo añadir el regalo."
+                                )
                             )
                         }
                     }
@@ -440,7 +460,10 @@ class WishListDetailViewModel(
                         updateState {
                             it.copy(
                                 isSavingGift = false,
-                                error = exception.localizedMessage ?: "No se pudo actualizar el regalo."
+                                error = ErrorMessageMapper.toSpanishMessage(
+                                    exception = exception,
+                                    defaultFallback = "No se pudo actualizar el regalo."
+                                )
                             )
                         }
                     }
@@ -469,7 +492,10 @@ class WishListDetailViewModel(
                     updateState {
                         it.copy(
                             isDeletingGift = false,
-                            error = exception.localizedMessage ?: "No se pudo eliminar el regalo."
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "No se pudo eliminar el regalo."
+                            )
                         )
                     }
                 }

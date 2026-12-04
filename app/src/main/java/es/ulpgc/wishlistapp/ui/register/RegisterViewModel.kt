@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
@@ -23,27 +24,27 @@ class RegisterViewModel(
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onNameChanged(name: String) {
-        updateState { it.copy(name = name, nameError = null) }
+        updateState { it.copy(name = name.take(50), nameError = null) }
     }
 
     fun onUsernameChanged(username: String) {
-        updateState { it.copy(username = username, usernameError = null) }
+        updateState { it.copy(username = username.take(20), usernameError = null) }
     }
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email, emailError = null) }
+        updateState { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onBirthDateChanged(birthDate: String) {
-        updateState { it.copy(birthDate = birthDate, birthDateError = null) }
+        updateState { it.copy(birthDate = birthDate.take(10), birthDateError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password, passwordError = null) }
+        updateState { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun onConfirmPasswordChanged(confirmPassword: String) {
-        updateState { it.copy(confirmPassword = confirmPassword, confirmPasswordError = null) }
+        updateState { it.copy(confirmPassword = confirmPassword.take(50), confirmPasswordError = null) }
     }
 
     fun onTermsAcceptedChanged(accepted: Boolean) {
@@ -89,12 +90,15 @@ class RegisterViewModel(
         }
 
         var age = today.get(Calendar.YEAR) - birthCalendar.get(Calendar.YEAR)
-        if (today.get(Calendar.DAY_OF_YEAR) < birthCalendar.get(Calendar.DAY_OF_YEAR)) {
+        val birthdayHasPassed = today.get(Calendar.MONTH) > birthCalendar.get(Calendar.MONTH) ||
+            (today.get(Calendar.MONTH) == birthCalendar.get(Calendar.MONTH) &&
+                today.get(Calendar.DAY_OF_MONTH) >= birthCalendar.get(Calendar.DAY_OF_MONTH))
+        if (!birthdayHasPassed) {
             age--
         }
 
-        if (age < 18) {
-            return "Debes ser mayor de 18 años para registrarte"
+        if (age < MINIMUM_REGISTRATION_AGE) {
+            return "Debes tener al menos $MINIMUM_REGISTRATION_AGE años para registrarte"
         }
 
         return null
@@ -204,13 +208,16 @@ class RegisterViewModel(
                     if (exception is UsernameAlreadyTakenException) {
                         it.copy(
                             isLoading = false,
-                            usernameError = exception.localizedMessage,
+                            usernameError = "El nombre de usuario ya está registrado por otra persona.",
                             error = null
                         )
                     } else {
                         it.copy(
                             isLoading = false,
-                            error = exception.localizedMessage ?: "Error al procesar el registro"
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception = exception,
+                                defaultFallback = "Error al procesar el registro."
+                            )
                         )
                     }
                 }
@@ -221,5 +228,9 @@ class RegisterViewModel(
     private fun updateState(transform: (RegisterState) -> RegisterState) {
         val current = _state.value ?: RegisterState()
         _state.value = transform(current)
+    }
+
+    private companion object {
+        const val MINIMUM_REGISTRATION_AGE = 14
     }
 }

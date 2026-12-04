@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.Job
@@ -37,8 +38,10 @@ class FriendProfileViewModel(
                 _state.value = FriendProfileState(
                     isLoading = false,
                     isLoadingLists = false,
-                    error = exception.localizedMessage
-                        ?: "No se pudo cargar el perfil del amigo."
+                    error = ErrorMessageMapper.toSpanishMessage(
+                        exception = exception,
+                        defaultFallback = "No se pudo cargar el perfil del amigo."
+                    )
                 )
             }
         }

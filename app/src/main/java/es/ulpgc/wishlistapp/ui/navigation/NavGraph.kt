@@ -160,6 +160,12 @@ fun NavGraph(
                         navController.navigate(Screen.Friends.route) {
                             launchSingleTop = true
                         }
+                    },
+                    onBirthdayClick = { friendUid ->
+                        navController.navigate(Screen.FriendProfile.createRoute(friendUid))
+                    },
+                    onEventClick = { listId ->
+                        navController.navigate(Screen.WishListDetail.createRoute(listId))
                     }
                 )
             }

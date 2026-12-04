@@ -128,21 +128,10 @@ fun WishListDetailScreen(
                 }
             )
         },
-        floatingActionButton = {
-            if (wishList != null && !state.isLoading) {
-                FloatingActionButton(
-                    onClick = { viewModel.onEvent(WishListDetailEvent.AddGiftClicked) }
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Añadir regalo")
-                }
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize()
         ) {
             when {
                 state.isLoading -> {
@@ -152,6 +141,7 @@ fun WishListDetailScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
+                            .padding(top = paddingValues.calculateTopPadding())
                             .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -163,7 +153,11 @@ fun WishListDetailScreen(
                     }
                 }
                 wishList != null -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = paddingValues.calculateTopPadding())
+                    ) {
                         // Tarjeta de Información de la Lista y Fecha del Evento
                         Card(
                             modifier = Modifier
@@ -255,6 +249,17 @@ fun WishListDetailScreen(
                     }
                 }
             }
+
+            if (wishList != null && !state.isLoading) {
+                FloatingActionButton(
+                    onClick = { viewModel.onEvent(WishListDetailEvent.AddGiftClicked) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Añadir regalo")
+                }
+            }
         }
     }
 
@@ -296,7 +301,7 @@ fun WishListDetailScreen(
                         supportingText = if (state.editEventDateError != null) { { Text(state.editEventDateError!!) } } else null,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
+                            keyboardType = KeyboardType.Text,
                             imeAction = ImeAction.Done
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -601,16 +606,16 @@ private fun GiftRow(
                     // Badge de Prioridad
                     val chipColors = when (gift.priority) {
                         GiftPriority.HIGH -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            labelColor = MaterialTheme.colorScheme.onErrorContainer
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                            labelColor = MaterialTheme.colorScheme.primary
                         )
                         GiftPriority.MEDIUM -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                            labelColor = MaterialTheme.colorScheme.primary
                         )
                         GiftPriority.LOW -> SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                            labelColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                         )
                     }
                     SuggestionChip(
