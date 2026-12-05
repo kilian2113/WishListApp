@@ -5,13 +5,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import es.ulpgc.wishlistapp.domain.model.DEFAULT_PROFILE_AVATAR_ID
 import es.ulpgc.wishlistapp.domain.model.Friend
 import es.ulpgc.wishlistapp.domain.model.FriendCodePolicy
 import es.ulpgc.wishlistapp.domain.repository.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.repository.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.repository.FriendCodeNotFoundException
-import es.ulpgc.wishlistapp.domain.repository.FriendProfileNotFoundException
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -37,9 +35,8 @@ class FriendRepositoryImpl(
                 .orderBy("addedAt", Query.Direction.DESCENDING)
                 .get()
                 .await()
-            val friendUids = friendDocuments.documents.map { document ->
+            val friendUids = friendDocuments.documents.mapNotNull { document ->
                 document.getString("uid")
-                    ?: throw IllegalStateException("Hay una amistad guardada sin UID.")
             }.distinct()
 
             if (friendUids.isEmpty()) {
@@ -64,22 +61,9 @@ class FriendRepositoryImpl(
                 .associateBy { it.id }
 
             Result.success(
-                friendUids.map { friendUid ->
-                    val profile = friendProfiles[friendUid]
-                        ?: throw FriendProfileNotFoundException()
-                    val username = profile.getString("username").orEmpty()
-                    val name = profile.getString("name")
-                        ?.takeIf(String::isNotBlank)
-                        ?: username.takeIf(String::isNotBlank)
-                        ?: throw FriendProfileNotFoundException()
-
-                    Friend(
-                        uid = friendUid,
-                        name = name,
-                        username = username,
-                        avatarId = profile.getString("avatarId") ?: DEFAULT_PROFILE_AVATAR_ID,
-                        birthDate = profile.getString("birthDate").orEmpty()
-                    )
+                friendUids.mapNotNull { friendUid ->
+                    val profile = friendProfiles[friendUid] ?: return@mapNotNull null
+                    profile.toFriend()
                 }
             )
         } catch (exception: CancellationException) {
