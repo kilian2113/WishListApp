@@ -22,8 +22,8 @@ import java.util.Locale
 
 class WishListDetailViewModel(
     private val wishListRepository: WishListRepository,
-    private val imageRepository: ImageRepository? = null,
-    private val friendRepository: FriendRepository? = null
+    private val imageRepository: ImageRepository,
+    private val friendRepository: FriendRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WishListDetailState())
@@ -163,13 +163,11 @@ class WishListDetailViewModel(
                 editEventDateError = null
             )
         }
-        if (friendRepository != null) {
-            viewModelScope.launch {
-                friendRepository.loadFriends()
-                    .onSuccess { friends ->
-                        _state.update { it.copy(availableFriends = friends) }
-                    }
-            }
+        viewModelScope.launch {
+            friendRepository.loadFriends()
+                .onSuccess { friends ->
+                    _state.update { it.copy(availableFriends = friends) }
+                }
         }
     }
 
@@ -379,8 +377,7 @@ class WishListDetailViewModel(
 
         val editingGift = currentState.editingGift
         viewModelScope.launch {
-            // Subir la imagen a Cloudinary si se seleccionó una imagen nueva
-            val finalImageUrl = if (selectedImageUri != null && imageRepository != null) {
+            val finalImageUrl = if (selectedImageUri != null) {
                 val uploadResult = imageRepository.uploadImage(selectedImageUri)
                 if (uploadResult.isFailure) {
                     val uploadEx = uploadResult.exceptionOrNull()

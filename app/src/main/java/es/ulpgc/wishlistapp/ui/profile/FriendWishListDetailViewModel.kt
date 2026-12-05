@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 class FriendWishListDetailViewModel(
     private val wishListRepository: WishListRepository,
     private val reservationRepository: ReservationRepository,
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val firebaseAuth: FirebaseAuth
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FriendWishListDetailState())
