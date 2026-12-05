@@ -1,7 +1,5 @@
 package es.ulpgc.wishlistapp.ui.friends
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.FriendCodePolicy
@@ -9,14 +7,18 @@ import es.ulpgc.wishlistapp.domain.repository.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.repository.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.repository.FriendCodeNotFoundException
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class FriendsViewModel(
     private val friendRepository: FriendRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(FriendsState())
-    val state: LiveData<FriendsState> = _state
+    private val _state = MutableStateFlow(FriendsState())
+    val state: StateFlow<FriendsState> = _state.asStateFlow()
 
     init {
         loadFriends()
@@ -24,27 +26,27 @@ class FriendsViewModel(
 
     fun onEvent(event: FriendsEvent) {
         when (event) {
-            is FriendsEvent.SearchQueryChanged -> updateState {
+            is FriendsEvent.SearchQueryChanged -> _state.update {
                 it.copy(searchQuery = event.value)
             }
             FriendsEvent.RetryLoadingFriends -> loadFriends()
             FriendsEvent.AddFriendClicked -> showAddDialog()
             FriendsEvent.DismissAddDialog -> dismissAddDialog()
             FriendsEvent.ConfirmAddFriend -> addFriend()
-            FriendsEvent.SuccessMessageShown -> updateState {
+            FriendsEvent.SuccessMessageShown -> _state.update {
                 it.copy(successMessage = null)
             }
-            is FriendsEvent.FriendCodeChanged -> updateState {
+            is FriendsEvent.FriendCodeChanged -> _state.update {
                 it.copy(
                     friendCode = FriendCodePolicy.normalize(event.value).take(8),
                     friendCodeError = null,
                     operationError = null
                 )
             }
-            is FriendsEvent.RemoveFriendClicked -> updateState {
+            is FriendsEvent.RemoveFriendClicked -> _state.update {
                 it.copy(friendToRemove = event.friend, removeFriendError = null)
             }
-            FriendsEvent.DismissRemoveFriendDialog -> updateState {
+            FriendsEvent.DismissRemoveFriendDialog -> _state.update {
                 if (it.isRemovingFriend) {
                     it
                 } else {
@@ -56,7 +58,7 @@ class FriendsViewModel(
     }
 
     private fun showAddDialog() {
-        updateState {
+        _state.update {
             it.copy(
                 isAddDialogVisible = true,
                 friendCode = "",
@@ -68,13 +70,13 @@ class FriendsViewModel(
     }
 
     private fun loadFriends() {
-        updateState {
+        _state.update {
             it.copy(isLoadingFriends = true, friendsError = null)
         }
         viewModelScope.launch {
             friendRepository.loadFriends()
                 .onSuccess { friends ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             friends = friends,
                             isLoadingFriends = false,
@@ -83,7 +85,7 @@ class FriendsViewModel(
                     }
                 }
                 .onFailure {
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoadingFriends = false,
                             friendsError = "No se pudo cargar la lista de amigos."
@@ -94,7 +96,7 @@ class FriendsViewModel(
     }
 
     private fun dismissAddDialog() {
-        updateState {
+        _state.update {
             if (it.isAddingFriend) {
                 it
             } else {
@@ -109,18 +111,18 @@ class FriendsViewModel(
     }
 
     private fun addFriend() {
-        val code = _state.value?.friendCode.orEmpty()
+        val code = _state.value.friendCode
         val codeError = when {
             code.isBlank() -> "Introduce el código de amigo."
             !FriendCodePolicy.isValid(code) -> "El código debe tener 8 caracteres válidos."
             else -> null
         }
         if (codeError != null) {
-            updateState { it.copy(friendCodeError = codeError, operationError = null) }
+            _state.update { it.copy(friendCodeError = codeError, operationError = null) }
             return
         }
 
-        updateState {
+        _state.update {
             it.copy(
                 isAddingFriend = true,
                 friendCodeError = null,
@@ -130,7 +132,7 @@ class FriendsViewModel(
         viewModelScope.launch {
             friendRepository.addFriendByCode(code)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         it.copy(
                             isAddDialogVisible = false,
                             friendCode = "",
@@ -141,7 +143,7 @@ class FriendsViewModel(
                     loadFriends()
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         val fieldError = when (exception) {
                             is FriendCodeNotFoundException,
                             is FriendAlreadyAddedException,
@@ -163,14 +165,14 @@ class FriendsViewModel(
     }
 
     private fun removeFriend() {
-        val friend = _state.value?.friendToRemove ?: return
-        updateState {
+        val friend = _state.value.friendToRemove ?: return
+        _state.update {
             it.copy(isRemovingFriend = true, removeFriendError = null)
         }
         viewModelScope.launch {
             friendRepository.removeFriend(friend.uid)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         it.copy(
                             friends = it.friends.filterNot { currentFriend ->
                                 currentFriend.uid == friend.uid
@@ -183,7 +185,7 @@ class FriendsViewModel(
                     }
                 }
                 .onFailure {
-                    updateState {
+                    _state.update {
                         it.copy(
                             isRemovingFriend = false,
                             removeFriendError = "No se pudo eliminar a ${friend.name}. Inténtalo de nuevo."
@@ -191,10 +193,5 @@ class FriendsViewModel(
                     }
                 }
         }
-    }
-
-    private fun updateState(transform: (FriendsState) -> FriendsState) {
-        val current = _state.value ?: FriendsState()
-        _state.value = transform(current)
     }
 }

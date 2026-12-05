@@ -1,7 +1,5 @@
 package es.ulpgc.wishlistapp.ui.profile
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.EditableProfile
@@ -9,14 +7,18 @@ import es.ulpgc.wishlistapp.domain.model.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.model.UserProfile
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(
     private val profileRepository: ProfileRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(ProfileState())
-    val state: LiveData<ProfileState> = _state
+    private val _state = MutableStateFlow(ProfileState())
+    val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     init {
         loadProfile()
@@ -57,11 +59,11 @@ class ProfileViewModel(
     }
 
     private fun loadProfile() {
-        updateState { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             profileRepository.loadOwnProfile()
                 .onSuccess { profile ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             profile = profile,
                             draft = null,
@@ -72,7 +74,7 @@ class ProfileViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoading = false,
                             error = exception.localizedMessage
@@ -84,8 +86,8 @@ class ProfileViewModel(
     }
 
     private fun startEditing() {
-        val profile = _state.value?.profile ?: return
-        updateState {
+        val profile = _state.value.profile ?: return
+        _state.update {
             it.copy(
                 draft = profile.toEditableProfile(),
                 isEditing = true,
@@ -97,7 +99,7 @@ class ProfileViewModel(
     }
 
     private fun cancelEditing() {
-        updateState {
+        _state.update {
             it.copy(
                 draft = null,
                 isEditing = false,
@@ -109,7 +111,7 @@ class ProfileViewModel(
     }
 
     private fun saveChanges() {
-        val currentState = _state.value ?: return
+        val currentState = _state.value
         val draft = currentState.draft ?: return
         val nameError = if (draft.name.isBlank()) "El nombre es obligatorio." else null
         val username = UsernamePolicy.normalize(draft.username)
@@ -121,7 +123,7 @@ class ProfileViewModel(
         }
 
         if (nameError != null || usernameError != null) {
-            updateState {
+            _state.update {
                 it.copy(nameError = nameError, usernameError = usernameError)
             }
             return
@@ -132,12 +134,12 @@ class ProfileViewModel(
             username = draft.username.trim(),
             description = draft.description.trim()
         )
-        updateState { it.copy(isSaving = true, error = null) }
+        _state.update { it.copy(isSaving = true, error = null) }
 
         viewModelScope.launch {
             profileRepository.updateOwnProfile(updatedDraft)
                 .onSuccess {
-                    updateState { state ->
+                    _state.update { state ->
                         state.copy(
                             profile = state.profile?.withDetails(updatedDraft),
                             draft = null,
@@ -150,7 +152,7 @@ class ProfileViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isSaving = false,
                             usernameError = if (exception is UsernameAlreadyTakenException) {
@@ -170,14 +172,14 @@ class ProfileViewModel(
     }
 
     private fun regenerateFriendCode() {
-        val currentState = _state.value ?: return
+        val currentState = _state.value
         if (currentState.isEditing || currentState.isRegeneratingFriendCode) return
 
-        updateState { it.copy(isRegeneratingFriendCode = true, error = null) }
+        _state.update { it.copy(isRegeneratingFriendCode = true, error = null) }
         viewModelScope.launch {
             profileRepository.regenerateFriendCode()
                 .onSuccess { friendCode ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             profile = it.profile?.copy(friendCode = friendCode),
                             isRegeneratingFriendCode = false,
@@ -186,7 +188,7 @@ class ProfileViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isRegeneratingFriendCode = false,
                             error = exception.localizedMessage
@@ -198,7 +200,7 @@ class ProfileViewModel(
     }
 
     private fun updateDraft(transform: (EditableProfile) -> EditableProfile) {
-        updateState { currentState ->
+        _state.update { currentState ->
             val draft = currentState.draft
             if (!currentState.isEditing || draft == null) {
                 currentState
@@ -211,11 +213,6 @@ class ProfileViewModel(
                 )
             }
         }
-    }
-
-    private fun updateState(transform: (ProfileState) -> ProfileState) {
-        val current = _state.value ?: ProfileState()
-        _state.value = transform(current)
     }
 
     private fun List<String>.toggle(value: String): List<String> =

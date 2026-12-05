@@ -45,26 +45,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.ulpgc.wishlistapp.domain.model.EditableProfile
 import es.ulpgc.wishlistapp.domain.model.UserProfile
 import es.ulpgc.wishlistapp.domain.model.WishList
-import es.ulpgc.wishlistapp.ui.components.AvatarPickerItem
 import es.ulpgc.wishlistapp.ui.components.AvatarOption
+import es.ulpgc.wishlistapp.ui.components.AvatarPickerItem
 import es.ulpgc.wishlistapp.ui.components.ProfileAvatar
 import es.ulpgc.wishlistapp.ui.components.avatarOptions
 
@@ -97,7 +97,7 @@ private val FRIEND_WISHLIST_PANEL_HEIGHT =
 
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel) {
-    val state by viewModel.state.observeAsState(ProfileState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     when {
         state.isLoading -> Box(

@@ -15,10 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun FriendProfileScreen(
@@ -26,7 +26,7 @@ fun FriendProfileScreen(
     viewModel: FriendProfileViewModel,
     onWishListClick: (String, String) -> Unit = { _, _ -> }
 ) {
-    val state by viewModel.state.observeAsState(FriendProfileState())
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(friendUid) {
         viewModel.loadFriendProfile(friendUid)

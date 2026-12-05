@@ -1,36 +1,38 @@
 package es.ulpgc.wishlistapp.ui.login
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(LoginState())
-    val state: LiveData<LoginState> = _state
+    private val _state = MutableStateFlow(LoginState())
+    val state: StateFlow<LoginState> = _state.asStateFlow()
 
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email.take(80), emailError = null) }
+        _state.update { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password.take(50), passwordError = null) }
+        _state.update { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun togglePasswordVisibility() {
-        updateState { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+        _state.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     fun login() {
-        val currentState = _state.value ?: LoginState()
+        val currentState = _state.value
         var hasError = false
 
         var emailErr: String? = null
@@ -50,7 +52,7 @@ class LoginViewModel(
         }
 
         if (hasError) {
-            updateState {
+            _state.update {
                 it.copy(
                     emailError = emailErr,
                     passwordError = passErr,
@@ -60,7 +62,7 @@ class LoginViewModel(
             return
         }
 
-        updateState { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
             val result = authRepository.signInWithEmail(
@@ -69,7 +71,7 @@ class LoginViewModel(
             )
 
             result.onSuccess { user ->
-                updateState {
+                _state.update {
                     it.copy(
                         isLoading = false,
                         isLoggedIn = true,
@@ -81,7 +83,7 @@ class LoginViewModel(
                     exception = exception,
                     defaultFallback = "Error al iniciar sesión. Revisa tus credenciales."
                 )
-                updateState {
+                _state.update {
                     it.copy(
                         isLoading = false,
                         error = errorMessage
@@ -89,10 +91,5 @@ class LoginViewModel(
                 }
             }
         }
-    }
-
-    private fun updateState(transform: (LoginState) -> LoginState) {
-        val current = _state.value ?: LoginState()
-        _state.value = transform(current)
     }
 }

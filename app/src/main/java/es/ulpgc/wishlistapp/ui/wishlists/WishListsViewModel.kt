@@ -1,13 +1,15 @@
 package es.ulpgc.wishlistapp.ui.wishlists
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class WishListsViewModel(
@@ -15,8 +17,8 @@ class WishListsViewModel(
     private val friendRepository: FriendRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(WishListsState())
-    val state: LiveData<WishListsState> = _state
+    private val _state = MutableStateFlow(WishListsState())
+    val state: StateFlow<WishListsState> = _state.asStateFlow()
 
     init {
         loadLists()
@@ -24,22 +26,22 @@ class WishListsViewModel(
 
     fun onEvent(event: WishListsEvent) {
         when (event) {
-            is WishListsEvent.SearchQueryChanged -> updateState {
+            is WishListsEvent.SearchQueryChanged -> _state.update {
                 it.copy(searchQuery = event.value)
             }
             WishListsEvent.RetryLoadingLists -> loadLists()
             WishListsEvent.AddListClicked -> showAddDialog()
             WishListsEvent.DismissAddDialog -> dismissAddDialog()
-            is WishListsEvent.NameChanged -> updateState {
+            is WishListsEvent.NameChanged -> _state.update {
                 it.copy(newListName = event.value.take(40), newListNameError = null, operationError = null)
             }
-            is WishListsEvent.DescriptionChanged -> updateState {
+            is WishListsEvent.DescriptionChanged -> _state.update {
                 it.copy(newListDescription = event.value.take(150))
             }
-            is WishListsEvent.VisibilityChanged -> updateState {
+            is WishListsEvent.VisibilityChanged -> _state.update {
                 it.copy(newListVisibility = event.visibility)
             }
-            is WishListsEvent.AllowedFriendToggled -> updateState { state ->
+            is WishListsEvent.AllowedFriendToggled -> _state.update { state ->
                 val currentList = state.newListAllowedFriendUids
                 val updatedList = if (currentList.contains(event.friendUid)) {
                     currentList - event.friendUid
@@ -49,13 +51,13 @@ class WishListsViewModel(
                 state.copy(newListAllowedFriendUids = updatedList)
             }
             WishListsEvent.ConfirmCreateList -> createList()
-            WishListsEvent.SuccessMessageShown -> updateState {
+            WishListsEvent.SuccessMessageShown -> _state.update {
                 it.copy(successMessage = null)
             }
-            is WishListsEvent.DeleteListClicked -> updateState {
+            is WishListsEvent.DeleteListClicked -> _state.update {
                 it.copy(listToDelete = event.wishList, deleteListError = null)
             }
-            WishListsEvent.DismissDeleteDialog -> updateState {
+            WishListsEvent.DismissDeleteDialog -> _state.update {
                 if (it.isDeletingList) it else it.copy(listToDelete = null, deleteListError = null)
             }
             WishListsEvent.ConfirmDeleteList -> deleteList()
@@ -63,11 +65,11 @@ class WishListsViewModel(
     }
 
     private fun loadLists() {
-        updateState { it.copy(isLoadingLists = true, listsError = null) }
+        _state.update { it.copy(isLoadingLists = true, listsError = null) }
         viewModelScope.launch {
             wishListRepository.loadWishLists()
                 .onSuccess { lists ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             lists = lists,
                             isLoadingLists = false,
@@ -76,7 +78,7 @@ class WishListsViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoadingLists = false,
                             listsError = ErrorMessageMapper.toSpanishMessage(
@@ -90,7 +92,7 @@ class WishListsViewModel(
     }
 
     private fun showAddDialog() {
-        updateState {
+        _state.update {
             it.copy(
                 isAddDialogVisible = true,
                 newListName = "",
@@ -105,13 +107,13 @@ class WishListsViewModel(
         viewModelScope.launch {
             friendRepository.loadFriends()
                 .onSuccess { friends ->
-                    updateState { it.copy(availableFriends = friends) }
+                    _state.update { it.copy(availableFriends = friends) }
                 }
         }
     }
 
     private fun dismissAddDialog() {
-        updateState {
+        _state.update {
             if (it.isCreatingList) {
                 it
             } else {
@@ -129,18 +131,18 @@ class WishListsViewModel(
     }
 
     private fun createList() {
-        val currentState = _state.value ?: return
+        val currentState = _state.value
         val name = currentState.newListName.trim()
         val description = currentState.newListDescription.trim()
         val visibility = currentState.newListVisibility
         val allowedFriendUids = currentState.newListAllowedFriendUids
 
         if (name.isBlank()) {
-            updateState { it.copy(newListNameError = "El nombre de la lista es obligatorio.") }
+            _state.update { it.copy(newListNameError = "El nombre de la lista es obligatorio.") }
             return
         }
 
-        updateState {
+        _state.update {
             it.copy(
                 isCreatingList = true,
                 newListNameError = null,
@@ -151,7 +153,7 @@ class WishListsViewModel(
         viewModelScope.launch {
             wishListRepository.createWishList(name, description, visibility, allowedFriendUids)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         it.copy(
                             isAddDialogVisible = false,
                             newListName = "",
@@ -165,7 +167,7 @@ class WishListsViewModel(
                     loadLists()
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isCreatingList = false,
                             operationError = ErrorMessageMapper.toSpanishMessage(
@@ -179,12 +181,12 @@ class WishListsViewModel(
     }
 
     private fun deleteList() {
-        val list = _state.value?.listToDelete ?: return
-        updateState { it.copy(isDeletingList = true, deleteListError = null) }
+        val list = _state.value.listToDelete ?: return
+        _state.update { it.copy(isDeletingList = true, deleteListError = null) }
         viewModelScope.launch {
             wishListRepository.deleteWishList(list.id)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         it.copy(
                             lists = it.lists.filterNot { current -> current.id == list.id },
                             listToDelete = null,
@@ -195,7 +197,7 @@ class WishListsViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isDeletingList = false,
                             deleteListError = ErrorMessageMapper.toSpanishMessage(
@@ -206,10 +208,5 @@ class WishListsViewModel(
                     }
                 }
         }
-    }
-
-    private fun updateState(transform: (WishListsState) -> WishListsState) {
-        val current = _state.value ?: WishListsState()
-        _state.value = transform(current)
     }
 }

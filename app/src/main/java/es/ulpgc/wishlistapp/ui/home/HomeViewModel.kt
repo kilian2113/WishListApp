@@ -1,7 +1,5 @@
 package es.ulpgc.wishlistapp.ui.home
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.Friend
@@ -11,6 +9,10 @@ import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -21,8 +23,8 @@ class HomeViewModel(
     private val wishListRepository: WishListRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(HomeState())
-    val state: LiveData<HomeState> = _state
+    private val _state = MutableStateFlow(HomeState())
+    val state: StateFlow<HomeState> = _state.asStateFlow()
 
     init {
         loadSummary()
@@ -35,15 +37,13 @@ class HomeViewModel(
     }
 
     fun onScreenResumed() {
-        if (_state.value?.isLoadingFriends == false &&
-            _state.value?.isLoadingWishLists == false
-        ) {
+        if (!_state.value.isLoadingFriends && !_state.value.isLoadingWishLists) {
             loadSummary()
         }
     }
 
     private fun loadSummary() {
-        updateState {
+        _state.update {
             it.copy(
                 isLoadingFriends = true,
                 isLoadingWishLists = true,
@@ -60,7 +60,7 @@ class HomeViewModel(
 
             friendsResult
                 .onSuccess { friends ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             friendCount = friends.size,
                             upcomingBirthdays = friends.upcomingBirthdays(),
@@ -71,7 +71,7 @@ class HomeViewModel(
                 }
                 .onFailure { exception ->
                     if (exception is CancellationException) throw exception
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoadingFriends = false,
                             friendsError = "No se pudieron cargar los amigos."
@@ -81,7 +81,7 @@ class HomeViewModel(
 
             wishListsResult
                 .onSuccess { wishLists ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             wishListCount = wishLists.size,
                             upcomingEvents = wishLists.upcomingEvents(),
@@ -92,7 +92,7 @@ class HomeViewModel(
                 }
                 .onFailure { exception ->
                     if (exception is CancellationException) throw exception
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoadingWishLists = false,
                             wishListsError = "No se pudieron cargar tus listas."
@@ -161,11 +161,6 @@ class HomeViewModel(
         set(Calendar.MINUTE, 0)
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
-    }
-
-    private fun updateState(transform: (HomeState) -> HomeState) {
-        val current = _state.value ?: HomeState()
-        _state.value = transform(current)
     }
 
     private companion object {

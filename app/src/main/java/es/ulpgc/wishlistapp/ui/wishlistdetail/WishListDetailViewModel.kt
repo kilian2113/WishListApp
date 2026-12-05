@@ -1,8 +1,6 @@
 package es.ulpgc.wishlistapp.ui.wishlistdetail
 
 import android.webkit.URLUtil
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
@@ -12,6 +10,10 @@ import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -24,8 +26,8 @@ class WishListDetailViewModel(
     private val friendRepository: FriendRepository? = null
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(WishListDetailState())
-    val state: LiveData<WishListDetailState> = _state
+    private val _state = MutableStateFlow(WishListDetailState())
+    val state: StateFlow<WishListDetailState> = _state.asStateFlow()
 
     private var currentListId: String = ""
 
@@ -41,19 +43,19 @@ class WishListDetailViewModel(
             WishListDetailEvent.RetryLoading -> loadDetail()
             WishListDetailEvent.EditHeaderClicked -> showEditHeaderDialog()
             WishListDetailEvent.DismissEditHeaderDialog -> dismissEditHeaderDialog()
-            is WishListDetailEvent.EditNameChanged -> updateState {
+            is WishListDetailEvent.EditNameChanged -> _state.update {
                 it.copy(editName = event.value.take(40), editNameError = null)
             }
-            is WishListDetailEvent.EditDescriptionChanged -> updateState {
+            is WishListDetailEvent.EditDescriptionChanged -> _state.update {
                 it.copy(editDescription = event.value.take(150))
             }
-            is WishListDetailEvent.EditEventDateChanged -> updateState {
+            is WishListDetailEvent.EditEventDateChanged -> _state.update {
                 it.copy(editEventDate = event.value.take(10), editEventDateError = null)
             }
-            is WishListDetailEvent.EditVisibilityChanged -> updateState {
+            is WishListDetailEvent.EditVisibilityChanged -> _state.update {
                 it.copy(editVisibility = event.visibility)
             }
-            is WishListDetailEvent.EditAllowedFriendToggled -> updateState { state ->
+            is WishListDetailEvent.EditAllowedFriendToggled -> _state.update { state ->
                 val currentList = state.editAllowedFriendUids
                 val updatedList = if (currentList.contains(event.friendUid)) {
                     currentList - event.friendUid
@@ -67,38 +69,38 @@ class WishListDetailViewModel(
             WishListDetailEvent.AddGiftClicked -> showAddGiftDialog()
             is WishListDetailEvent.EditGiftClicked -> showEditGiftDialog(event.gift)
             WishListDetailEvent.DismissGiftDialog -> dismissGiftDialog()
-            is WishListDetailEvent.GiftNameChanged -> updateState {
+            is WishListDetailEvent.GiftNameChanged -> _state.update {
                 it.copy(giftName = event.value.take(50), giftNameError = null)
             }
-            is WishListDetailEvent.GiftPriceChanged -> updateState {
+            is WishListDetailEvent.GiftPriceChanged -> _state.update {
                 it.copy(giftPrice = event.value.take(10), giftPriceError = null)
             }
-            is WishListDetailEvent.GiftPriorityChanged -> updateState {
+            is WishListDetailEvent.GiftPriorityChanged -> _state.update {
                 it.copy(giftPriority = event.value)
             }
-            is WishListDetailEvent.GiftDescriptionChanged -> updateState {
+            is WishListDetailEvent.GiftDescriptionChanged -> _state.update {
                 it.copy(giftDescription = event.value.take(200))
             }
-            is WishListDetailEvent.GiftProductUrlChanged -> updateState {
+            is WishListDetailEvent.GiftProductUrlChanged -> _state.update {
                 it.copy(giftProductUrl = event.value.take(250), giftUrlError = null)
             }
-            is WishListDetailEvent.GiftImageUrlChanged -> updateState {
+            is WishListDetailEvent.GiftImageUrlChanged -> _state.update {
                 it.copy(giftImageUrl = event.value)
             }
-            is WishListDetailEvent.GiftImageSelected -> updateState {
+            is WishListDetailEvent.GiftImageSelected -> _state.update {
                 it.copy(selectedImageUri = event.uri)
             }
             WishListDetailEvent.ConfirmSaveGift -> saveGift()
 
-            is WishListDetailEvent.DeleteGiftClicked -> updateState {
+            is WishListDetailEvent.DeleteGiftClicked -> _state.update {
                 it.copy(giftToDelete = event.gift)
             }
-            WishListDetailEvent.DismissDeleteGiftDialog -> updateState {
+            WishListDetailEvent.DismissDeleteGiftDialog -> _state.update {
                 if (it.isDeletingGift) it else it.copy(giftToDelete = null)
             }
             WishListDetailEvent.ConfirmDeleteGift -> deleteGift()
 
-            WishListDetailEvent.SuccessMessageShown -> updateState {
+            WishListDetailEvent.SuccessMessageShown -> _state.update {
                 it.copy(successMessage = null)
             }
         }
@@ -106,7 +108,7 @@ class WishListDetailViewModel(
 
     private fun loadDetail() {
         if (currentListId.isBlank()) return
-        updateState { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
             val listResult = wishListRepository.getWishList(currentListId)
@@ -114,7 +116,7 @@ class WishListDetailViewModel(
 
             listResult.onSuccess { wishList ->
                 giftsResult.onSuccess { gifts ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             wishList = wishList,
                             gifts = gifts,
@@ -123,7 +125,7 @@ class WishListDetailViewModel(
                         )
                     }
                 }.onFailure { giftsError ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isLoading = false,
                             error = ErrorMessageMapper.toSpanishMessage(
@@ -134,7 +136,7 @@ class WishListDetailViewModel(
                     }
                 }
             }.onFailure { listError ->
-                updateState {
+                _state.update {
                     it.copy(
                         isLoading = false,
                         error = ErrorMessageMapper.toSpanishMessage(
@@ -148,8 +150,8 @@ class WishListDetailViewModel(
     }
 
     private fun showEditHeaderDialog() {
-        val currentWishList = _state.value?.wishList ?: return
-        updateState {
+        val currentWishList = _state.value.wishList ?: return
+        _state.update {
             it.copy(
                 isEditHeaderDialogVisible = true,
                 editName = currentWishList.name,
@@ -165,14 +167,14 @@ class WishListDetailViewModel(
             viewModelScope.launch {
                 friendRepository.loadFriends()
                     .onSuccess { friends ->
-                        updateState { it.copy(availableFriends = friends) }
+                        _state.update { it.copy(availableFriends = friends) }
                     }
             }
         }
     }
 
     private fun dismissEditHeaderDialog() {
-        updateState {
+        _state.update {
             if (it.isSavingHeader) it else it.copy(isEditHeaderDialogVisible = false)
         }
     }
@@ -214,7 +216,7 @@ class WishListDetailViewModel(
     }
 
     private fun saveHeader() {
-        val currentState = _state.value ?: return
+        val currentState = _state.value
         val name = currentState.editName.trim()
         val description = currentState.editDescription.trim()
         val eventDateStr = currentState.editEventDate.trim()
@@ -237,7 +239,7 @@ class WishListDetailViewModel(
         }
 
         if (hasError) {
-            updateState {
+            _state.update {
                 it.copy(
                     editNameError = nameErr,
                     editEventDateError = dateErr
@@ -246,12 +248,12 @@ class WishListDetailViewModel(
             return
         }
 
-        updateState { it.copy(isSavingHeader = true, editNameError = null, editEventDateError = null) }
+        _state.update { it.copy(isSavingHeader = true, editNameError = null, editEventDateError = null) }
 
         viewModelScope.launch {
             wishListRepository.updateWishList(currentListId, name, description, eventDateStr, visibility, allowedFriendUids)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         val updatedWishList = it.wishList?.copy(
                             name = name,
                             description = description,
@@ -268,7 +270,7 @@ class WishListDetailViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isSavingHeader = false,
                             error = ErrorMessageMapper.toSpanishMessage(
@@ -282,7 +284,7 @@ class WishListDetailViewModel(
     }
 
     private fun showAddGiftDialog() {
-        updateState {
+        _state.update {
             it.copy(
                 isGiftDialogVisible = true,
                 editingGift = null,
@@ -301,7 +303,7 @@ class WishListDetailViewModel(
     }
 
     private fun showEditGiftDialog(gift: Gift) {
-        updateState {
+        _state.update {
             it.copy(
                 isGiftDialogVisible = true,
                 editingGift = gift,
@@ -320,13 +322,13 @@ class WishListDetailViewModel(
     }
 
     private fun dismissGiftDialog() {
-        updateState {
+        _state.update {
             if (it.isSavingGift) it else it.copy(isGiftDialogVisible = false)
         }
     }
 
     private fun saveGift() {
-        val currentState = _state.value ?: return
+        val currentState = _state.value
         val name = currentState.giftName.trim()
         val priceStr = currentState.giftPrice.trim()
         val description = currentState.giftDescription.trim()
@@ -363,7 +365,7 @@ class WishListDetailViewModel(
         }
 
         if (hasError) {
-            updateState {
+            _state.update {
                 it.copy(
                     giftNameError = nameErr,
                     giftPriceError = priceErr,
@@ -373,7 +375,7 @@ class WishListDetailViewModel(
             return
         }
 
-        updateState { it.copy(isSavingGift = true) }
+        _state.update { it.copy(isSavingGift = true) }
 
         val editingGift = currentState.editingGift
         viewModelScope.launch {
@@ -382,7 +384,7 @@ class WishListDetailViewModel(
                 val uploadResult = imageRepository.uploadImage(selectedImageUri)
                 if (uploadResult.isFailure) {
                     val uploadEx = uploadResult.exceptionOrNull()
-                    updateState {
+                    _state.update {
                         it.copy(
                             isSavingGift = false,
                             error = if (uploadEx != null) {
@@ -413,7 +415,7 @@ class WishListDetailViewModel(
                 )
                 wishListRepository.createGift(currentListId, newGift)
                     .onSuccess { created ->
-                        updateState {
+                        _state.update {
                             it.copy(
                                 gifts = listOf(created) + it.gifts,
                                 isGiftDialogVisible = false,
@@ -423,7 +425,7 @@ class WishListDetailViewModel(
                         }
                     }
                     .onFailure { exception ->
-                        updateState {
+                        _state.update {
                             it.copy(
                                 isSavingGift = false,
                                 error = ErrorMessageMapper.toSpanishMessage(
@@ -444,7 +446,7 @@ class WishListDetailViewModel(
                 )
                 wishListRepository.updateGift(currentListId, updatedGift)
                     .onSuccess {
-                        updateState {
+                        _state.update {
                             val updatedList = it.gifts.map { current ->
                                 if (current.id == updatedGift.id) updatedGift else current
                             }
@@ -457,7 +459,7 @@ class WishListDetailViewModel(
                         }
                     }
                     .onFailure { exception ->
-                        updateState {
+                        _state.update {
                             it.copy(
                                 isSavingGift = false,
                                 error = ErrorMessageMapper.toSpanishMessage(
@@ -472,13 +474,13 @@ class WishListDetailViewModel(
     }
 
     private fun deleteGift() {
-        val gift = _state.value?.giftToDelete ?: return
-        updateState { it.copy(isDeletingGift = true) }
+        val gift = _state.value.giftToDelete ?: return
+        _state.update { it.copy(isDeletingGift = true) }
 
         viewModelScope.launch {
             wishListRepository.deleteGift(currentListId, gift.id)
                 .onSuccess {
-                    updateState {
+                    _state.update {
                         val filteredGifts = it.gifts.filterNot { current -> current.id == gift.id }
                         it.copy(
                             gifts = filteredGifts,
@@ -489,7 +491,7 @@ class WishListDetailViewModel(
                     }
                 }
                 .onFailure { exception ->
-                    updateState {
+                    _state.update {
                         it.copy(
                             isDeletingGift = false,
                             error = ErrorMessageMapper.toSpanishMessage(
@@ -500,10 +502,5 @@ class WishListDetailViewModel(
                     }
                 }
         }
-    }
-
-    private fun updateState(transform: (WishListDetailState) -> WishListDetailState) {
-        val current = _state.value ?: WishListDetailState()
-        _state.value = transform(current)
     }
 }

@@ -1,13 +1,15 @@
 package es.ulpgc.wishlistapp.ui.register
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -18,45 +20,45 @@ class RegisterViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val _state = MutableLiveData(RegisterState())
-    val state: LiveData<RegisterState> = _state
+    private val _state = MutableStateFlow(RegisterState())
+    val state: StateFlow<RegisterState> = _state.asStateFlow()
 
     private val emailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$")
 
     fun onNameChanged(name: String) {
-        updateState { it.copy(name = name.take(50), nameError = null) }
+        _state.update { it.copy(name = name.take(50), nameError = null) }
     }
 
     fun onUsernameChanged(username: String) {
-        updateState { it.copy(username = username.take(20), usernameError = null) }
+        _state.update { it.copy(username = username.take(20), usernameError = null) }
     }
 
     fun onEmailChanged(email: String) {
-        updateState { it.copy(email = email.take(80), emailError = null) }
+        _state.update { it.copy(email = email.take(80), emailError = null) }
     }
 
     fun onBirthDateChanged(birthDate: String) {
-        updateState { it.copy(birthDate = birthDate.take(10), birthDateError = null) }
+        _state.update { it.copy(birthDate = birthDate.take(10), birthDateError = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        updateState { it.copy(password = password.take(50), passwordError = null) }
+        _state.update { it.copy(password = password.take(50), passwordError = null) }
     }
 
     fun onConfirmPasswordChanged(confirmPassword: String) {
-        updateState { it.copy(confirmPassword = confirmPassword.take(50), confirmPasswordError = null) }
+        _state.update { it.copy(confirmPassword = confirmPassword.take(50), confirmPasswordError = null) }
     }
 
     fun onTermsAcceptedChanged(accepted: Boolean) {
-        updateState { it.copy(termsAccepted = accepted, termsError = null) }
+        _state.update { it.copy(termsAccepted = accepted, termsError = null) }
     }
 
     fun togglePasswordVisibility() {
-        updateState { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+        _state.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     fun toggleConfirmPasswordVisibility() {
-        updateState { it.copy(isConfirmPasswordVisible = !it.isConfirmPasswordVisible) }
+        _state.update { it.copy(isConfirmPasswordVisible = !it.isConfirmPasswordVisible) }
     }
 
     private fun validateBirthDate(birthDateStr: String): String? {
@@ -105,7 +107,7 @@ class RegisterViewModel(
     }
 
     fun register() {
-        val currentState = _state.value ?: RegisterState()
+        val currentState = _state.value
         var hasError = false
 
         var nameErr: String? = null
@@ -169,7 +171,7 @@ class RegisterViewModel(
         }
 
         if (hasError) {
-            updateState {
+            _state.update {
                 it.copy(
                     nameError = nameErr,
                     usernameError = usernameErr,
@@ -184,7 +186,7 @@ class RegisterViewModel(
             return
         }
 
-        updateState { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
             val result = authRepository.signUpWithEmail(
@@ -196,7 +198,7 @@ class RegisterViewModel(
             )
 
             result.onSuccess { user ->
-                updateState {
+                _state.update {
                     it.copy(
                         isLoading = false,
                         isRegistered = true,
@@ -204,7 +206,7 @@ class RegisterViewModel(
                     )
                 }
             }.onFailure { exception ->
-                updateState {
+                _state.update {
                     if (exception is UsernameAlreadyTakenException) {
                         it.copy(
                             isLoading = false,
@@ -223,11 +225,6 @@ class RegisterViewModel(
                 }
             }
         }
-    }
-
-    private fun updateState(transform: (RegisterState) -> RegisterState) {
-        val current = _state.value ?: RegisterState()
-        _state.value = transform(current)
     }
 
     private companion object {
