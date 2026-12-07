@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.profile
+package es.ulpgc.wishlistapp.ui.profile.own
 
 import es.ulpgc.wishlistapp.domain.model.EditableProfile
 import es.ulpgc.wishlistapp.domain.model.UserProfile

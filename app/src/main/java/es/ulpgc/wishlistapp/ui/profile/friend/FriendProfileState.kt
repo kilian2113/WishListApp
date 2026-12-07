@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.profile
+package es.ulpgc.wishlistapp.ui.profile.friend
 
 import es.ulpgc.wishlistapp.domain.model.UserProfile
 import es.ulpgc.wishlistapp.domain.model.WishList

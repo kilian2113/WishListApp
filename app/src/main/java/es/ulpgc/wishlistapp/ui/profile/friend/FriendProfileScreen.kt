@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.profile
+package es.ulpgc.wishlistapp.ui.profile.friend
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

@@ -17,10 +17,10 @@ import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import es.ulpgc.wishlistapp.ui.friends.FriendsViewModel
 import es.ulpgc.wishlistapp.ui.home.HomeViewModel
 import es.ulpgc.wishlistapp.ui.login.LoginViewModel
-import es.ulpgc.wishlistapp.ui.profile.FriendProfileViewModel
-import es.ulpgc.wishlistapp.ui.profile.FriendWishListDetailViewModel
-import es.ulpgc.wishlistapp.ui.profile.ProfileViewModel
+import es.ulpgc.wishlistapp.ui.profile.friend.FriendProfileViewModel
+import es.ulpgc.wishlistapp.ui.profile.own.ProfileViewModel
 import es.ulpgc.wishlistapp.ui.register.RegisterViewModel
+import es.ulpgc.wishlistapp.ui.wishlistdetail.FriendWishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.wishlistdetail.WishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.wishlists.WishListsViewModel
 import okhttp3.OkHttpClient
