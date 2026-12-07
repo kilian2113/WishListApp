@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.wishlistdetail
+package es.ulpgc.wishlistapp.ui.wishlistdetail.own
 
 import android.net.Uri
 import es.ulpgc.wishlistapp.domain.model.Gift

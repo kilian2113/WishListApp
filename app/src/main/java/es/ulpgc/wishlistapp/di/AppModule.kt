@@ -20,8 +20,8 @@ import es.ulpgc.wishlistapp.ui.login.LoginViewModel
 import es.ulpgc.wishlistapp.ui.profile.friend.FriendProfileViewModel
 import es.ulpgc.wishlistapp.ui.profile.own.ProfileViewModel
 import es.ulpgc.wishlistapp.ui.register.RegisterViewModel
-import es.ulpgc.wishlistapp.ui.wishlistdetail.FriendWishListDetailViewModel
-import es.ulpgc.wishlistapp.ui.wishlistdetail.WishListDetailViewModel
+import es.ulpgc.wishlistapp.ui.wishlistdetail.friend.FriendWishListDetailViewModel
+import es.ulpgc.wishlistapp.ui.wishlistdetail.own.WishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.wishlists.WishListsViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext

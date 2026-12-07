@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.wishlistdetail
+package es.ulpgc.wishlistapp.ui.wishlistdetail.friend
 
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftReservationStatus

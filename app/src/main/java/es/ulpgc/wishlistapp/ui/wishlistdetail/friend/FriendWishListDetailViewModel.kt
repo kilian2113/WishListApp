@@ -1,4 +1,4 @@
-package es.ulpgc.wishlistapp.ui.wishlistdetail
+package es.ulpgc.wishlistapp.ui.wishlistdetail.friend
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

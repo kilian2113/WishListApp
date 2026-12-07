@@ -27,10 +27,10 @@ import es.ulpgc.wishlistapp.ui.profile.own.ProfileScreen
 import es.ulpgc.wishlistapp.ui.profile.own.ProfileViewModel
 import es.ulpgc.wishlistapp.ui.register.RegisterScreen
 import es.ulpgc.wishlistapp.ui.register.RegisterViewModel
-import es.ulpgc.wishlistapp.ui.wishlistdetail.WishListDetailScreen
-import es.ulpgc.wishlistapp.ui.wishlistdetail.WishListDetailViewModel
-import es.ulpgc.wishlistapp.ui.wishlistdetail.FriendWishListDetailScreen
-import es.ulpgc.wishlistapp.ui.wishlistdetail.FriendWishListDetailViewModel
+import es.ulpgc.wishlistapp.ui.wishlistdetail.friend.FriendWishListDetailScreen
+import es.ulpgc.wishlistapp.ui.wishlistdetail.friend.FriendWishListDetailViewModel
+import es.ulpgc.wishlistapp.ui.wishlistdetail.own.WishListDetailScreen
+import es.ulpgc.wishlistapp.ui.wishlistdetail.own.WishListDetailViewModel
 import es.ulpgc.wishlistapp.ui.wishlists.WishListsScreen
 import es.ulpgc.wishlistapp.ui.wishlists.WishListsViewModel
 import org.koin.androidx.compose.koinViewModel
