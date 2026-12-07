@@ -11,6 +11,7 @@ import es.ulpgc.wishlistapp.domain.repository.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.repository.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.repository.FriendCodeNotFoundException
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
+import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -26,7 +27,9 @@ class FriendRepositoryImpl(
 
     override suspend fun loadFriends(): Result<List<Friend>> {
         val currentUid = firebaseAuth.currentUser?.uid
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
 
         return try {
             val friendDocuments = firestore.collection("users")
@@ -69,13 +72,15 @@ class FriendRepositoryImpl(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Result.failure(exception)
+            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
         }
     }
 
     override suspend fun addFriendByCode(code: String): Result<Unit> {
         val currentUid = firebaseAuth.currentUser?.uid
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         val normalizedCode = FriendCodePolicy.normalize(code)
         if (!FriendCodePolicy.isValid(normalizedCode)) {
             return Result.failure(IllegalArgumentException("El código de amigo no tiene un formato válido."))
@@ -117,13 +122,15 @@ class FriendRepositoryImpl(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Result.failure(exception)
+            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
         }
     }
 
     override suspend fun removeFriend(friendUid: String): Result<Unit> {
         val currentUid = firebaseAuth.currentUser?.uid
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         if (friendUid.isBlank() || friendUid == currentUid) {
             return Result.failure(IllegalArgumentException("El identificador del amigo no es válido."))
         }
@@ -139,7 +146,7 @@ class FriendRepositoryImpl(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Result.failure(exception)
+            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
         }
     }
 

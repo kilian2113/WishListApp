@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import es.ulpgc.wishlistapp.domain.model.GiftReservation
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
+import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -26,7 +27,7 @@ class ReservationRepositoryImpl(
         val reserverUid = currentUserId
         if (reserverUid == null) {
             return@suspendCancellableCoroutine continuation.resume(
-                Result.failure(Exception("Usuario no autenticado."))
+                Result.failure(UserNotAuthenticatedException("Usuario no autenticado."))
             )
         }
 
@@ -63,7 +64,9 @@ class ReservationRepositoryImpl(
             }
         }.addOnFailureListener { exception ->
             if (continuation.isActive) {
-                continuation.resume(Result.failure(exception))
+                continuation.resume(
+                    Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+                )
             }
         }
     }
@@ -72,7 +75,7 @@ class ReservationRepositoryImpl(
         val reserverUid = currentUserId
         if (reserverUid == null) {
             return@suspendCancellableCoroutine continuation.resume(
-                Result.failure(Exception("Usuario no autenticado."))
+                Result.failure(UserNotAuthenticatedException("Usuario no autenticado."))
             )
         }
 
@@ -94,7 +97,9 @@ class ReservationRepositoryImpl(
             }
         }.addOnFailureListener { exception ->
             if (continuation.isActive) {
-                continuation.resume(Result.failure(exception))
+                continuation.resume(
+                    Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+                )
             }
         }
     }
@@ -104,7 +109,7 @@ class ReservationRepositoryImpl(
             .whereEqualTo("listId", listId)
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close(FirebaseExceptionMapper.toDomainException(error))
                     return@addSnapshotListener
                 }
 
@@ -142,7 +147,7 @@ class ReservationRepositoryImpl(
             .whereEqualTo("reserverUid", reserverUid)
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close(FirebaseExceptionMapper.toDomainException(error))
                     return@addSnapshotListener
                 }
 

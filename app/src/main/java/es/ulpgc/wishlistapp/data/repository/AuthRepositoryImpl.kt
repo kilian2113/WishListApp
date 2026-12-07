@@ -121,7 +121,7 @@ class AuthRepositoryImpl(
                 Log.e(TAG, "Firestore denied account registration.", exception)
                 BackendPermissionDeniedException(exception)
             } else {
-                exception
+                FirebaseExceptionMapper.toDomainException(exception)
             }
             val user = createdUser
             if (user != null) {
@@ -188,7 +188,9 @@ class AuthRepositoryImpl(
                     } else {
                         val exception = task.exception ?: Exception("Error de inicio de sesión. Revisa tus credenciales.")
                         if (continuation.isActive) {
-                            continuation.resume(Result.failure(exception))
+                            continuation.resume(
+                                Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+                            )
                         }
                     }
                 }

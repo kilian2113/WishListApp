@@ -16,6 +16,7 @@ import es.ulpgc.wishlistapp.domain.repository.FriendProfileNotFoundException
 import es.ulpgc.wishlistapp.domain.repository.FriendRelationshipNotFoundException
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
+import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.security.SecureRandom
@@ -35,7 +36,9 @@ class ProfileRepositoryImpl(
 
     override suspend fun loadOwnProfile(): Result<UserProfile> {
         val firebaseUser = firebaseAuth.currentUser
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         val userReference = firestore.collection("users").document(firebaseUser.uid)
 
         repeat(MAX_FRIEND_CODE_ATTEMPTS) {
@@ -105,7 +108,7 @@ class ProfileRepositoryImpl(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                return Result.failure(exception)
+                return Result.failure(FirebaseExceptionMapper.toDomainException(exception))
             }
         }
 
@@ -114,7 +117,9 @@ class ProfileRepositoryImpl(
 
     override suspend fun loadFriendProfile(friendUid: String): Result<UserProfile> {
         val currentUid = firebaseAuth.currentUser?.uid
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         if (friendUid.isBlank() || friendUid == currentUid) {
             return Result.failure(IllegalArgumentException("El identificador del perfil no es válido."))
         }
@@ -148,13 +153,15 @@ class ProfileRepositoryImpl(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Result.failure(exception)
+            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
         }
     }
 
     override suspend fun updateOwnProfile(profile: EditableProfile): Result<Unit> {
         val firebaseUser = firebaseAuth.currentUser
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         val username = UsernamePolicy.normalize(profile.username)
         if (!UsernamePolicy.isValid(username)) {
             return Result.failure(
@@ -203,14 +210,16 @@ class ProfileRepositoryImpl(
                 Log.e(TAG, "Firestore denied profile update.", exception)
                 Result.failure(BackendPermissionDeniedException(exception))
             } else {
-                Result.failure(exception)
+                Result.failure(FirebaseExceptionMapper.toDomainException(exception))
             }
         }
     }
 
     override suspend fun regenerateFriendCode(): Result<String> {
         val firebaseUser = firebaseAuth.currentUser
-            ?: return Result.failure(IllegalStateException("No hay una sesión iniciada."))
+            ?: return Result.failure(
+                UserNotAuthenticatedException("No hay una sesión iniciada.")
+            )
         val userReference = firestore.collection("users").document(firebaseUser.uid)
 
         repeat(MAX_FRIEND_CODE_ATTEMPTS) {
@@ -258,7 +267,7 @@ class ProfileRepositoryImpl(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                return Result.failure(exception)
+                return Result.failure(FirebaseExceptionMapper.toDomainException(exception))
             }
         }
 

@@ -8,6 +8,8 @@ import com.google.firebase.firestore.Query
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
+import es.ulpgc.wishlistapp.domain.repository.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -22,7 +24,7 @@ class WishListRepositoryImpl(
         get() = firebaseAuth.currentUser?.uid
 
     override suspend fun loadWishLists(): Result<List<WishList>> {
-        val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
+        val userId = currentUserId ?: return Result.failure(UserNotAuthenticatedException())
         return loadUserWishLists(userId)
     }
 
@@ -32,7 +34,7 @@ class WishListRepositoryImpl(
         visibility: WishListVisibility,
         allowedFriendUids: List<String>
     ): Result<WishList> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         val docRef = firestore.collection("users")
             .document(userId)
             .collection("wishlists")
@@ -63,20 +65,21 @@ class WishListRepositoryImpl(
             visibility = visibility,
             allowedFriendUids = allowedFriendUids
         )
-    }
+    }.mapFirebaseExceptions()
 
     override suspend fun deleteWishList(listId: String): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         firestore.collection("users")
             .document(userId)
             .collection("wishlists")
             .document(listId)
             .delete()
             .await()
-    }
+        Unit
+    }.mapFirebaseExceptions()
 
     override suspend fun getWishList(listId: String): Result<WishList> {
-        val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
+        val userId = currentUserId ?: return Result.failure(UserNotAuthenticatedException())
         return getUserWishList(userId, listId)
     }
 
@@ -88,7 +91,7 @@ class WishListRepositoryImpl(
         visibility: WishListVisibility,
         allowedFriendUids: List<String>
     ): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         val updates = hashMapOf<String, Any>(
             "name" to name,
             "description" to description,
@@ -117,15 +120,15 @@ class WishListRepositoryImpl(
                 }
             }
         }
-    }
+    }.mapFirebaseExceptions()
 
     override suspend fun loadGifts(listId: String): Result<List<Gift>> {
-        val userId = currentUserId ?: return Result.failure(Exception("Usuario no autenticado"))
+        val userId = currentUserId ?: return Result.failure(UserNotAuthenticatedException())
         return loadUserGifts(userId, listId)
     }
 
     override suspend fun createGift(listId: String, gift: Gift): Result<Gift> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         val listDocRef = firestore.collection("users")
             .document(userId)
             .collection("wishlists")
@@ -152,10 +155,10 @@ class WishListRepositoryImpl(
             listId = listId,
             createdAt = now
         )
-    }
+    }.mapFirebaseExceptions()
 
     override suspend fun updateGift(listId: String, gift: Gift): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         val giftData = hashMapOf<String, Any>(
             "name" to gift.name,
             "price" to gift.price,
@@ -173,10 +176,11 @@ class WishListRepositoryImpl(
             .document(gift.id)
             .update(giftData)
             .await()
-    }
+        Unit
+    }.mapFirebaseExceptions()
 
     override suspend fun deleteGift(listId: String, giftId: String): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw Exception("Usuario no autenticado")
+        val userId = currentUserId ?: throw UserNotAuthenticatedException()
         val listDocRef = firestore.collection("users")
             .document(userId)
             .collection("wishlists")
@@ -188,7 +192,8 @@ class WishListRepositoryImpl(
             .await()
 
         listDocRef.update("itemCount", FieldValue.increment(-1))
-    }
+        Unit
+    }.mapFirebaseExceptions()
 
     override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> = runCatching {
         val myUid = currentUserId.orEmpty()
@@ -214,7 +219,7 @@ class WishListRepositoryImpl(
                 }
             }
         }
-    }
+    }.mapFirebaseExceptions()
 
     override suspend fun getUserWishList(userId: String, listId: String): Result<WishList> = runCatching {
         val myUid = currentUserId.orEmpty()
@@ -230,11 +235,13 @@ class WishListRepositoryImpl(
         val wishList = doc.toWishList() ?: throw Exception("La lista especificada no existe.")
 
         if (!isOwner && wishList.visibility == WishListVisibility.PRIVATE_FRIENDS && !wishList.allowedFriendUids.contains(myUid)) {
-            throw Exception("No tienes permiso para acceder a esta lista privada.")
+            throw BackendPermissionDeniedException(
+                message = "No tienes permiso para acceder a esta lista privada."
+            )
         }
 
         wishList
-    }
+    }.mapFirebaseExceptions()
 
     override suspend fun loadUserGifts(userId: String, listId: String): Result<List<Gift>> = runCatching {
         val querySnapshot = firestore.collection("users")
@@ -247,7 +254,7 @@ class WishListRepositoryImpl(
             .await()
 
         querySnapshot.documents.mapNotNull { doc -> doc.toGift() }
-    }
+    }.mapFirebaseExceptions()
 
     private suspend fun <T> Task<T>.await(): T =
         suspendCancellableCoroutine { continuation ->
