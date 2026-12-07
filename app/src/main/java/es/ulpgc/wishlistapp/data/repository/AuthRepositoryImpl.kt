@@ -26,6 +26,9 @@ class AuthRepositoryImpl(
 
     private val usernameRegistry = UsernameRegistry(firestore)
 
+    override val currentUserId: String?
+        get() = firebaseAuth.currentUser?.uid
+
     override suspend fun signUpWithEmail(
         name: String,
         username: String,

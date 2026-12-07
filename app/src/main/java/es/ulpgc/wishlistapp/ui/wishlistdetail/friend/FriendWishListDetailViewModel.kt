@@ -2,10 +2,10 @@ package es.ulpgc.wishlistapp.ui.wishlistdetail.friend
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
 import es.ulpgc.wishlistapp.domain.model.ErrorMessageMapper
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftReservationStatus
+import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.Job
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 class FriendWishListDetailViewModel(
     private val wishListRepository: WishListRepository,
     private val reservationRepository: ReservationRepository,
-    private val firebaseAuth: FirebaseAuth
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FriendWishListDetailState())
@@ -28,9 +28,6 @@ class FriendWishListDetailViewModel(
     private var currentFriendUid: String = ""
     private var currentListId: String = ""
     private var reservationsJob: Job? = null
-
-    private val currentUserId: String?
-        get() = firebaseAuth.currentUser?.uid
 
     fun initDetail(friendUid: String, listId: String) {
         if (currentFriendUid != friendUid || currentListId != listId) {
@@ -108,7 +105,7 @@ class FriendWishListDetailViewModel(
                     // Silently ignore snapshot observation errors
                 }
                 .collect { reservations ->
-                    val myUid = currentUserId.orEmpty()
+                    val myUid = authRepository.currentUserId.orEmpty()
                     val map = mutableMapOf<String, GiftReservationStatus>()
 
                     reservations.forEach { res ->
