@@ -6,9 +6,11 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.error.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.error.FriendCodeNotFoundException
+import es.ulpgc.wishlistapp.domain.error.NoInternetException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.Friend
 import es.ulpgc.wishlistapp.domain.policy.FriendCodePolicy
@@ -23,7 +25,8 @@ import kotlin.coroutines.resumeWithException
 
 class FriendRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val networkConnectivityChecker: NetworkConnectivityChecker
 ) : FriendRepository {
 
     override suspend fun loadFriends(): Result<List<Friend>> {
@@ -128,6 +131,10 @@ class FriendRepositoryImpl(
     }
 
     override suspend fun removeFriend(friendUid: String): Result<Unit> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
+
         val currentUid = firebaseAuth.currentUser?.uid
             ?: return Result.failure(
                 UserNotAuthenticatedException("No hay una sesión iniciada.")
@@ -136,18 +143,14 @@ class FriendRepositoryImpl(
             return Result.failure(IllegalArgumentException("El identificador del amigo no es válido."))
         }
 
-        return try {
-            firestore.collection("users")
+        return runMappedFirebaseOperation {
+            val deleteTask = firestore.collection("users")
                 .document(currentUid)
                 .collection("friends")
                 .document(friendUid)
                 .delete()
-                .await()
-            Result.success(Unit)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+            withFirestoreOperationTimeout { deleteTask.await() }
+            Unit
         }
     }
 

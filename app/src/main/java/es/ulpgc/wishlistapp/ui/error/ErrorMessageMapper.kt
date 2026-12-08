@@ -55,11 +55,6 @@ object ErrorMessageMapper {
             lowerMsg.contains("blocked all requests") ->
                 "Demasiados intentos fallidos. Por seguridad, inténtalo más tarde."
 
-            // Cuenta deshabilitada
-            lowerMsg.contains("user_disabled") ||
-            lowerMsg.contains("user-disabled") ->
-                "Esta cuenta ha sido deshabilitada."
-
             // Permisos denegados / Firestore
             lowerMsg.contains("permission_denied") ||
             lowerMsg.contains("permission-denied") ->

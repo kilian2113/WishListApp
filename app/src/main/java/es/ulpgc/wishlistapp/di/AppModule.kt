@@ -8,6 +8,7 @@ import es.ulpgc.wishlistapp.data.repository.FriendRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.ProfileRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.ReservationRepositoryImpl
 import es.ulpgc.wishlistapp.data.repository.WishListRepositoryImpl
+import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
@@ -32,11 +33,12 @@ val appModule = module {
     single { FirebaseAuth.getInstance() }
     single { FirebaseFirestore.getInstance() }
     single { OkHttpClient() }
+    single { NetworkConnectivityChecker(androidContext()) }
     single<ImageRepository> { CloudinaryImageRepository(androidContext(), get()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
-    single<FriendRepository> { FriendRepositoryImpl(get(), get()) }
+    single<FriendRepository> { FriendRepositoryImpl(get(), get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get()) }
-    single<WishListRepository> { WishListRepositoryImpl(get(), get()) }
+    single<WishListRepository> { WishListRepositoryImpl(get(), get(), get()) }
     single<ReservationRepository> { ReservationRepositoryImpl(get(), get()) }
     viewModel { RegisterViewModel(get()) }
     viewModel { LoginViewModel(get()) }

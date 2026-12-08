@@ -25,11 +25,6 @@ class TooManyLoginAttemptsException(
     cause: Throwable? = null
 ) : Exception(message, cause)
 
-class AccountDisabledException(
-    message: String = "Esta cuenta ha sido deshabilitada.",
-    cause: Throwable? = null
-) : Exception(message, cause)
-
 class UserNotAuthenticatedException(
     message: String = "Usuario no autenticado",
     cause: Throwable? = null

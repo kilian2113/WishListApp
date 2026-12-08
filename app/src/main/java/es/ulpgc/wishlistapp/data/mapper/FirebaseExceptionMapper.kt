@@ -6,7 +6,6 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FirebaseFirestoreException
-import es.ulpgc.wishlistapp.domain.error.AccountDisabledException
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
 import es.ulpgc.wishlistapp.domain.error.EmailAlreadyRegisteredException
 import es.ulpgc.wishlistapp.domain.error.InvalidCredentialsException
@@ -15,6 +14,7 @@ import es.ulpgc.wishlistapp.domain.error.TooManyLoginAttemptsException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.error.UserNotFoundException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal object FirebaseExceptionMapper {
     fun toDomainException(exception: Throwable): Throwable =
@@ -26,7 +26,6 @@ internal object FirebaseExceptionMapper {
             is UserNotFoundException,
             is EmailAlreadyRegisteredException,
             is TooManyLoginAttemptsException,
-            is AccountDisabledException,
             is UserNotAuthenticatedException -> exception
 
             is FirebaseNetworkException -> NoInternetException(cause = exception)
@@ -59,12 +58,8 @@ internal object FirebaseExceptionMapper {
                 InvalidCredentialsException(cause = this)
 
             is FirebaseAuthInvalidUserException -> when (errorCode) {
-                "ERROR_USER_DISABLED" -> AccountDisabledException(
-                    message = "No existe ninguna cuenta registrada con este correo electrónico.",
-                    cause = this
-                )
-
-                else -> UserNotFoundException(cause = this)
+                "ERROR_USER_NOT_FOUND" -> UserNotFoundException(cause = this)
+                else -> this
             }
 
             is FirebaseAuthUserCollisionException ->
@@ -84,9 +79,6 @@ internal object FirebaseExceptionMapper {
                 "ERROR_USER_NOT_FOUND" ->
                     UserNotFoundException(message = message.orEmpty(), cause = this)
 
-                "ERROR_USER_DISABLED" ->
-                    AccountDisabledException(message = message.orEmpty(), cause = this)
-
                 "ERROR_EMAIL_ALREADY_IN_USE",
                 "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
                     EmailAlreadyRegisteredException(message = message.orEmpty(), cause = this)
@@ -98,6 +90,34 @@ internal object FirebaseExceptionMapper {
             }
         }
 }
+
+private data class TimedOperationResult<T>(val value: T)
+
+internal suspend fun <T> withFirestoreOperationTimeout(
+    operation: suspend () -> T
+): T {
+    val result = withTimeoutOrNull(FIRESTORE_OPERATION_TIMEOUT_MILLIS) {
+        TimedOperationResult(operation())
+    }
+    return if (result == null) {
+        throw NoInternetException()
+    } else {
+        result.value
+    }
+}
+
+internal suspend fun <T> runMappedFirebaseOperation(
+    operation: suspend () -> T
+): Result<T> =
+    try {
+        Result.success(operation())
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+    }
+
+private const val FIRESTORE_OPERATION_TIMEOUT_MILLIS = 10_000L
 
 internal fun <T> Result<T>.mapFirebaseExceptions(): Result<T> =
     fold(

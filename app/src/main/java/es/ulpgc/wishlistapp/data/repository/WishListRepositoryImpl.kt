@@ -6,19 +6,23 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.error.NoInternetException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class WishListRepositoryImpl(
     private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val networkConnectivityChecker: NetworkConnectivityChecker
 ) : WishListRepository {
 
     private val currentUserId: String?
@@ -34,50 +38,69 @@ class WishListRepositoryImpl(
         description: String,
         visibility: WishListVisibility,
         allowedFriendUids: List<String>
-    ): Result<WishList> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        val docRef = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document()
+    ): Result<WishList> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
 
-        val now = System.currentTimeMillis()
-        val listData = hashMapOf(
-            "id" to docRef.id,
-            "userId" to userId,
-            "name" to name,
-            "description" to description,
-            "itemCount" to 0,
-            "eventDate" to "",
-            "createdAt" to now,
-            "visibility" to visibility.name,
-            "allowedFriendUids" to allowedFriendUids
-        )
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            val docRef = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document()
 
-        docRef.set(listData).await()
-        WishList(
-            id = docRef.id,
-            userId = userId,
-            name = name,
-            description = description,
-            itemCount = 0,
-            eventDate = "",
-            createdAt = now,
-            visibility = visibility,
-            allowedFriendUids = allowedFriendUids
-        )
-    }.mapFirebaseExceptions()
+            val now = System.currentTimeMillis()
+            val listData = hashMapOf(
+                "id" to docRef.id,
+                "userId" to userId,
+                "name" to name,
+                "description" to description,
+                "itemCount" to 0,
+                "eventDate" to "",
+                "createdAt" to now,
+                "visibility" to visibility.name,
+                "allowedFriendUids" to allowedFriendUids
+            )
 
-    override suspend fun deleteWishList(listId: String): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
-            .delete()
-            .await()
-        Unit
-    }.mapFirebaseExceptions()
+            withFirestoreOperationTimeout {
+                firestore.runTransaction { transaction ->
+                    transaction.set(docRef, listData)
+                    docRef.id
+                }.await()
+            }
+            WishList(
+                id = docRef.id,
+                userId = userId,
+                name = name,
+                description = description,
+                itemCount = 0,
+                eventDate = "",
+                createdAt = now,
+                visibility = visibility,
+                allowedFriendUids = allowedFriendUids
+            )
+        }
+    }
+
+    override suspend fun deleteWishList(listId: String): Result<Unit> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
+
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            withFirestoreOperationTimeout {
+                firestore.collection("users")
+                    .document(userId)
+                    .collection("wishlists")
+                    .document(listId)
+                    .delete()
+                    .await()
+            }
+            Unit
+        }
+    }
 
     override suspend fun getWishList(listId: String): Result<WishList> {
         val userId = currentUserId ?: return Result.failure(UserNotAuthenticatedException())
@@ -91,110 +114,155 @@ class WishListRepositoryImpl(
         eventDate: String,
         visibility: WishListVisibility,
         allowedFriendUids: List<String>
-    ): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        val updates = hashMapOf<String, Any>(
-            "name" to name,
-            "description" to description,
-            "eventDate" to eventDate,
-            "visibility" to visibility.name,
-            "allowedFriendUids" to allowedFriendUids
-        )
-        firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
-            .update(updates)
-            .await()
+    ): Result<Unit> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
 
-        if (visibility == WishListVisibility.PRIVATE_FRIENDS) {
-            runCatching {
-                val querySnapshot = firestore.collection("reservations")
-                    .whereEqualTo("listId", listId)
-                    .get()
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            val updates = hashMapOf<String, Any>(
+                "name" to name,
+                "description" to description,
+                "eventDate" to eventDate,
+                "visibility" to visibility.name,
+                "allowedFriendUids" to allowedFriendUids
+            )
+            withFirestoreOperationTimeout {
+                firestore.collection("users")
+                    .document(userId)
+                    .collection("wishlists")
+                    .document(listId)
+                    .update(updates)
                     .await()
-                for (doc in querySnapshot.documents) {
-                    val reserverUid = doc.getString("reserverUid")
-                    if (reserverUid != null && !allowedFriendUids.contains(reserverUid)) {
-                        doc.reference.delete().await()
+            }
+
+            if (visibility == WishListVisibility.PRIVATE_FRIENDS) {
+                try {
+                    val querySnapshot = withFirestoreOperationTimeout {
+                        firestore.collection("reservations")
+                            .whereEqualTo("listId", listId)
+                            .get()
+                            .await()
                     }
+                    for (doc in querySnapshot.documents) {
+                        val reserverUid = doc.getString("reserverUid")
+                        if (reserverUid != null && !allowedFriendUids.contains(reserverUid)) {
+                            withFirestoreOperationTimeout { doc.reference.delete().await() }
+                        }
+                    }
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: NoInternetException) {
+                    throw exception
+                } catch (_: Exception) {
                 }
             }
+            Unit
         }
-    }.mapFirebaseExceptions()
+    }
 
     override suspend fun loadGifts(listId: String): Result<List<Gift>> {
         val userId = currentUserId ?: return Result.failure(UserNotAuthenticatedException())
         return loadUserGifts(userId, listId)
     }
 
-    override suspend fun createGift(listId: String, gift: Gift): Result<Gift> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        val listDocRef = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
+    override suspend fun createGift(listId: String, gift: Gift): Result<Gift> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
 
-        val giftDocRef = listDocRef.collection("gifts").document()
-        val now = System.currentTimeMillis()
-        val giftData = hashMapOf(
-            "id" to giftDocRef.id,
-            "listId" to listId,
-            "name" to gift.name,
-            "price" to gift.price,
-            "priority" to gift.priority.name,
-            "description" to gift.description,
-            "productUrl" to gift.productUrl,
-            "imageUrl" to gift.imageUrl,
-            "createdAt" to now
-        )
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            val listDocRef = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
 
-        giftDocRef.set(giftData).await()
-        listDocRef.update("itemCount", FieldValue.increment(1))
-        gift.copy(
-            id = giftDocRef.id,
-            listId = listId,
-            createdAt = now
-        )
-    }.mapFirebaseExceptions()
+            val giftDocRef = listDocRef.collection("gifts").document()
+            val now = System.currentTimeMillis()
+            val giftData = hashMapOf(
+                "id" to giftDocRef.id,
+                "listId" to listId,
+                "name" to gift.name,
+                "price" to gift.price,
+                "priority" to gift.priority.name,
+                "description" to gift.description,
+                "productUrl" to gift.productUrl,
+                "imageUrl" to gift.imageUrl,
+                "createdAt" to now
+            )
 
-    override suspend fun updateGift(listId: String, gift: Gift): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        val giftData = hashMapOf<String, Any>(
-            "name" to gift.name,
-            "price" to gift.price,
-            "priority" to gift.priority.name,
-            "description" to gift.description,
-            "productUrl" to gift.productUrl,
-            "imageUrl" to gift.imageUrl
-        )
+            withFirestoreOperationTimeout {
+                firestore.runTransaction { transaction ->
+                    transaction.set(giftDocRef, giftData)
+                    transaction.update(listDocRef, "itemCount", FieldValue.increment(1))
+                    Unit
+                }.await()
+            }
+            gift.copy(
+                id = giftDocRef.id,
+                listId = listId,
+                createdAt = now
+            )
+        }
+    }
 
-        firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
-            .collection("gifts")
-            .document(gift.id)
-            .update(giftData)
-            .await()
-        Unit
-    }.mapFirebaseExceptions()
+    override suspend fun updateGift(listId: String, gift: Gift): Result<Unit> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
 
-    override suspend fun deleteGift(listId: String, giftId: String): Result<Unit> = runCatching {
-        val userId = currentUserId ?: throw UserNotAuthenticatedException()
-        val listDocRef = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            val giftData = hashMapOf<String, Any>(
+                "name" to gift.name,
+                "price" to gift.price,
+                "priority" to gift.priority.name,
+                "description" to gift.description,
+                "productUrl" to gift.productUrl,
+                "imageUrl" to gift.imageUrl
+            )
 
-        listDocRef.collection("gifts")
-            .document(giftId)
-            .delete()
-            .await()
+            withFirestoreOperationTimeout {
+                firestore.collection("users")
+                    .document(userId)
+                    .collection("wishlists")
+                    .document(listId)
+                    .collection("gifts")
+                    .document(gift.id)
+                    .update(giftData)
+                    .await()
+            }
+            Unit
+        }
+    }
 
-        listDocRef.update("itemCount", FieldValue.increment(-1))
-        Unit
-    }.mapFirebaseExceptions()
+    override suspend fun deleteGift(listId: String, giftId: String): Result<Unit> {
+        if (!networkConnectivityChecker.hasValidatedInternetConnection()) {
+            return Result.failure(NoInternetException())
+        }
+
+        return runMappedFirebaseOperation {
+            val userId = currentUserId ?: throw UserNotAuthenticatedException()
+            val listDocRef = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
+
+            val giftDocRef = listDocRef.collection("gifts").document(giftId)
+            withFirestoreOperationTimeout {
+                firestore.runTransaction { transaction ->
+                    if (transaction.get(giftDocRef).exists()) {
+                        transaction.delete(giftDocRef)
+                        transaction.update(listDocRef, "itemCount", FieldValue.increment(-1))
+                    }
+                    Unit
+                }.await()
+            }
+            Unit
+        }
+    }
 
     override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> = runCatching {
         val myUid = currentUserId.orEmpty()
