@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FirebaseFirestoreException
+import es.ulpgc.wishlistapp.domain.error.AppException
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
 import es.ulpgc.wishlistapp.domain.error.EmailAlreadyRegisteredException
 import es.ulpgc.wishlistapp.domain.error.InvalidCredentialsException
@@ -20,13 +21,7 @@ internal object FirebaseExceptionMapper {
     fun toDomainException(exception: Throwable): Throwable =
         when (exception) {
             is CancellationException,
-            is BackendPermissionDeniedException,
-            is NoInternetException,
-            is InvalidCredentialsException,
-            is UserNotFoundException,
-            is EmailAlreadyRegisteredException,
-            is TooManyLoginAttemptsException,
-            is UserNotAuthenticatedException -> exception
+            is AppException -> exception
 
             is FirebaseNetworkException -> NoInternetException(cause = exception)
             is FirebaseFirestoreException -> exception.toDomainException()
@@ -37,17 +32,14 @@ internal object FirebaseExceptionMapper {
     private fun FirebaseFirestoreException.toDomainException(): Throwable =
         when (code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                BackendPermissionDeniedException(
-                    cause = this,
-                    message = message.orEmpty()
-                )
+                BackendPermissionDeniedException(cause = this)
 
             FirebaseFirestoreException.Code.UNAUTHENTICATED ->
-                UserNotAuthenticatedException(message = message.orEmpty(), cause = this)
+                UserNotAuthenticatedException(cause = this)
 
             FirebaseFirestoreException.Code.UNAVAILABLE,
             FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
-                NoInternetException(message = message.orEmpty(), cause = this)
+                NoInternetException(cause = this)
 
             else -> this
         }
@@ -67,24 +59,24 @@ internal object FirebaseExceptionMapper {
 
             else -> when (errorCode) {
                 "ERROR_NETWORK_REQUEST_FAILED" ->
-                    NoInternetException(message = message.orEmpty(), cause = this)
+                    NoInternetException(cause = this)
 
                 "ERROR_INVALID_CREDENTIAL",
                 "ERROR_INVALID_LOGIN_CREDENTIALS",
                 "ERROR_INVALID_EMAIL",
                 "ERROR_INVALID_PASSWORD",
                 "ERROR_WRONG_PASSWORD" ->
-                    InvalidCredentialsException(message = message.orEmpty(), cause = this)
+                    InvalidCredentialsException(cause = this)
 
                 "ERROR_USER_NOT_FOUND" ->
-                    UserNotFoundException(message = message.orEmpty(), cause = this)
+                    UserNotFoundException(cause = this)
 
                 "ERROR_EMAIL_ALREADY_IN_USE",
                 "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
-                    EmailAlreadyRegisteredException(message = message.orEmpty(), cause = this)
+                    EmailAlreadyRegisteredException(cause = this)
 
                 "ERROR_TOO_MANY_REQUESTS" ->
-                    TooManyLoginAttemptsException(message = message.orEmpty(), cause = this)
+                    TooManyLoginAttemptsException(cause = this)
 
                 else -> this
             }

@@ -10,6 +10,7 @@ import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
 import es.ulpgc.wishlistapp.domain.error.NoInternetException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
+import es.ulpgc.wishlistapp.domain.error.WishListNotFoundException
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
@@ -301,7 +302,7 @@ class WishListRepositoryImpl(
             .get()
             .await()
 
-        val wishList = doc.toWishList() ?: throw Exception("La lista especificada no existe.")
+        val wishList = doc.toWishList() ?: throw WishListNotFoundException()
 
         if (!isOwner && wishList.visibility == WishListVisibility.PRIVATE_FRIENDS && !wishList.allowedFriendUids.contains(myUid)) {
             throw BackendPermissionDeniedException(

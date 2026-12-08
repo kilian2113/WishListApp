@@ -7,6 +7,7 @@ import es.ulpgc.wishlistapp.domain.error.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.error.FriendCodeNotFoundException
 import es.ulpgc.wishlistapp.domain.policy.FriendCodePolicy
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
+import es.ulpgc.wishlistapp.ui.error.ErrorMessageMapper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -147,7 +148,11 @@ class FriendsViewModel(
                         val fieldError = when (exception) {
                             is FriendCodeNotFoundException,
                             is FriendAlreadyAddedException,
-                            is CannotAddYourselfException -> exception.localizedMessage
+                            is CannotAddYourselfException ->
+                                ErrorMessageMapper.toSpanishMessage(
+                                    exception,
+                                    "No se pudo añadir al amigo. Inténtalo de nuevo más tarde."
+                                )
                             else -> null
                         }
                         it.copy(

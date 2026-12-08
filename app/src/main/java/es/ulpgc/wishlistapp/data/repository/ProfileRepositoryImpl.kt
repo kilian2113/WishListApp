@@ -12,8 +12,12 @@ import es.ulpgc.wishlistapp.data.service.UsernameRegistry
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
 import es.ulpgc.wishlistapp.domain.error.FriendProfileNotFoundException
 import es.ulpgc.wishlistapp.domain.error.FriendRelationshipNotFoundException
+import es.ulpgc.wishlistapp.domain.error.FriendCodeGenerationFailedException
+import es.ulpgc.wishlistapp.domain.error.InvalidProfileIdException
+import es.ulpgc.wishlistapp.domain.error.InvalidUsernameException
 import es.ulpgc.wishlistapp.domain.error.UsernameAlreadyTakenException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
+import es.ulpgc.wishlistapp.domain.error.UserProfileNotFoundException
 import es.ulpgc.wishlistapp.domain.model.DEFAULT_PROFILE_AVATAR_ID
 import es.ulpgc.wishlistapp.domain.model.EditableProfile
 import es.ulpgc.wishlistapp.domain.model.UserProfile
@@ -114,7 +118,7 @@ class ProfileRepositoryImpl(
             }
         }
 
-        return Result.failure(IllegalStateException("No se pudo generar un código de amigo único."))
+        return Result.failure(FriendCodeGenerationFailedException())
     }
 
     override suspend fun loadFriendProfile(friendUid: String): Result<UserProfile> {
@@ -123,7 +127,7 @@ class ProfileRepositoryImpl(
                 UserNotAuthenticatedException("No hay una sesión iniciada.")
             )
         if (friendUid.isBlank() || friendUid == currentUid) {
-            return Result.failure(IllegalArgumentException("El identificador del perfil no es válido."))
+            return Result.failure(InvalidProfileIdException())
         }
 
         return try {
@@ -166,11 +170,7 @@ class ProfileRepositoryImpl(
             )
         val username = UsernamePolicy.normalize(profile.username)
         if (!UsernamePolicy.isValid(username)) {
-            return Result.failure(
-                IllegalArgumentException(
-                    "El nombre de usuario debe tener entre 3 y 20 caracteres: letras, números o guion bajo."
-                )
-            )
+            return Result.failure(InvalidUsernameException())
         }
 
         return try {
@@ -199,7 +199,7 @@ class ProfileRepositoryImpl(
                 ProfileUpdateResult.Updated -> Result.success(Unit)
                 ProfileUpdateResult.UsernameTaken -> Result.failure(UsernameAlreadyTakenException())
                 ProfileUpdateResult.ProfileMissing -> {
-                    Result.failure(IllegalStateException("No se encontró el perfil del usuario."))
+                    Result.failure(UserProfileNotFoundException())
                 }
             }
         } catch (exception: CancellationException) {
@@ -263,7 +263,7 @@ class ProfileRepositoryImpl(
                     is FriendCodeRegenerationResult.Regenerated -> return Result.success(result.code)
                     FriendCodeRegenerationResult.CodeTaken -> Unit
                     FriendCodeRegenerationResult.ProfileMissing -> {
-                        return Result.failure(IllegalStateException("No se encontró el perfil del usuario."))
+                        return Result.failure(UserProfileNotFoundException())
                     }
                 }
             } catch (exception: CancellationException) {
@@ -273,7 +273,7 @@ class ProfileRepositoryImpl(
             }
         }
 
-        return Result.failure(IllegalStateException("No se pudo generar un código de amigo único."))
+        return Result.failure(FriendCodeGenerationFailedException())
     }
 
     private fun generateFriendCode(): String = buildString(FRIEND_CODE_LENGTH) {

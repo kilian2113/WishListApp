@@ -10,6 +10,8 @@ import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.error.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.error.FriendCodeNotFoundException
+import es.ulpgc.wishlistapp.domain.error.InvalidFriendCodeFormatException
+import es.ulpgc.wishlistapp.domain.error.InvalidFriendIdException
 import es.ulpgc.wishlistapp.domain.error.NoInternetException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.Friend
@@ -87,7 +89,7 @@ class FriendRepositoryImpl(
             )
         val normalizedCode = FriendCodePolicy.normalize(code)
         if (!FriendCodePolicy.isValid(normalizedCode)) {
-            return Result.failure(IllegalArgumentException("El código de amigo no tiene un formato válido."))
+            return Result.failure(InvalidFriendCodeFormatException())
         }
 
         return try {
@@ -140,7 +142,7 @@ class FriendRepositoryImpl(
                 UserNotAuthenticatedException("No hay una sesión iniciada.")
             )
         if (friendUid.isBlank() || friendUid == currentUid) {
-            return Result.failure(IllegalArgumentException("El identificador del amigo no es válido."))
+            return Result.failure(InvalidFriendIdException())
         }
 
         return runMappedFirebaseOperation {

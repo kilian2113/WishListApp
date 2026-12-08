@@ -7,6 +7,7 @@ import es.ulpgc.wishlistapp.domain.model.EditableProfile
 import es.ulpgc.wishlistapp.domain.model.UserProfile
 import es.ulpgc.wishlistapp.domain.policy.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
+import es.ulpgc.wishlistapp.ui.error.ErrorMessageMapper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,8 +78,10 @@ class ProfileViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = exception.localizedMessage
-                                ?: "No se pudo cargar el perfil."
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudo cargar el perfil."
+                            )
                         )
                     }
                 }
@@ -152,18 +155,22 @@ class ProfileViewModel(
                     }
                 }
                 .onFailure { exception ->
+                    val errorMessage = ErrorMessageMapper.toSpanishMessage(
+                        exception,
+                        "No se pudo guardar el perfil."
+                    )
                     _state.update {
                         it.copy(
                             isSaving = false,
                             usernameError = if (exception is UsernameAlreadyTakenException) {
-                                exception.localizedMessage
+                                errorMessage
                             } else {
                                 it.usernameError
                             },
                             error = if (exception is UsernameAlreadyTakenException) {
                                 null
                             } else {
-                                exception.localizedMessage ?: "No se pudo guardar el perfil."
+                                errorMessage
                             }
                         )
                     }
@@ -191,8 +198,10 @@ class ProfileViewModel(
                     _state.update {
                         it.copy(
                             isRegeneratingFriendCode = false,
-                            error = exception.localizedMessage
-                                ?: "No se pudo regenerar el código de amigo."
+                            error = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudo regenerar el código de amigo."
+                            )
                         )
                     }
                 }
