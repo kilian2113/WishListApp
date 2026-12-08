@@ -1,12 +1,12 @@
 package es.ulpgc.wishlistapp.data.repository
 
 import android.util.Log
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
+import es.ulpgc.wishlistapp.data.firebase.await
 import es.ulpgc.wishlistapp.data.mapper.*
 import es.ulpgc.wishlistapp.data.service.UsernameRegistry
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
@@ -24,10 +24,7 @@ import es.ulpgc.wishlistapp.domain.model.UserProfile
 import es.ulpgc.wishlistapp.domain.policy.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.ProfileRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.security.SecureRandom
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 private const val FRIEND_CODE_LENGTH = 8
 private const val MAX_FRIEND_CODE_ATTEMPTS = 10
@@ -312,20 +309,6 @@ class ProfileRepositoryImpl(
         "pantsSize" to pantsSize,
         "shoeSize" to shoeSize
     )
-
-    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
-        addOnCompleteListener { task ->
-            if (continuation.isActive) {
-                if (task.isSuccessful) {
-                    continuation.resume(task.result)
-                } else {
-                    continuation.resumeWithException(
-                        task.exception ?: IllegalStateException("La operación de Firebase falló.")
-                    )
-                }
-            }
-        }
-    }
 
     private sealed interface ProfileInitializationResult {
         data class Loaded(val profile: UserProfile) : ProfileInitializationResult

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.error.CannotAddYourselfException
 import es.ulpgc.wishlistapp.domain.error.FriendAlreadyAddedException
 import es.ulpgc.wishlistapp.domain.error.FriendCodeNotFoundException
+import es.ulpgc.wishlistapp.domain.error.InvalidFriendCodeFormatException
 import es.ulpgc.wishlistapp.domain.policy.FriendCodePolicy
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.ui.error.ErrorMessageMapper
@@ -148,7 +149,8 @@ class FriendsViewModel(
                         val fieldError = when (exception) {
                             is FriendCodeNotFoundException,
                             is FriendAlreadyAddedException,
-                            is CannotAddYourselfException ->
+                            is CannotAddYourselfException,
+                            is InvalidFriendCodeFormatException ->
                                 ErrorMessageMapper.toSpanishMessage(
                                     exception,
                                     "No se pudo añadir al amigo. Inténtalo de nuevo más tarde."
@@ -159,7 +161,10 @@ class FriendsViewModel(
                             isAddingFriend = false,
                             friendCodeError = fieldError,
                             operationError = if (fieldError == null) {
-                                "No se pudo añadir al amigo. Inténtalo de nuevo más tarde."
+                                ErrorMessageMapper.toSpanishMessage(
+                                    exception,
+                                    "No se pudo añadir al amigo. Inténtalo de nuevo más tarde."
+                                )
                             } else {
                                 null
                             }

@@ -15,7 +15,6 @@ import es.ulpgc.wishlistapp.domain.error.TooManyLoginAttemptsException
 import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.error.UserNotFoundException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal object FirebaseExceptionMapper {
     fun toDomainException(exception: Throwable): Throwable =
@@ -82,39 +81,3 @@ internal object FirebaseExceptionMapper {
             }
         }
 }
-
-private data class TimedOperationResult<T>(val value: T)
-
-internal suspend fun <T> withFirestoreOperationTimeout(
-    operation: suspend () -> T
-): T {
-    val result = withTimeoutOrNull(FIRESTORE_OPERATION_TIMEOUT_MILLIS) {
-        TimedOperationResult(operation())
-    }
-    return if (result == null) {
-        throw NoInternetException()
-    } else {
-        result.value
-    }
-}
-
-internal suspend fun <T> runMappedFirebaseOperation(
-    operation: suspend () -> T
-): Result<T> =
-    try {
-        Result.success(operation())
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
-        Result.failure(FirebaseExceptionMapper.toDomainException(exception))
-    }
-
-private const val FIRESTORE_OPERATION_TIMEOUT_MILLIS = 10_000L
-
-internal fun <T> Result<T>.mapFirebaseExceptions(): Result<T> =
-    fold(
-        onSuccess = { Result.success(it) },
-        onFailure = { exception ->
-            Result.failure(FirebaseExceptionMapper.toDomainException(exception))
-        }
-    )

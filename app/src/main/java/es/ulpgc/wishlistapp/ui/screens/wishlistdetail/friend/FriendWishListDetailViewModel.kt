@@ -101,8 +101,15 @@ class FriendWishListDetailViewModel(
 
         reservationsJob = viewModelScope.launch {
             reservationRepository.observeReservationsForList(currentListId)
-                .catch {
-                    // Silently ignore snapshot observation errors
+                .catch { exception ->
+                    _state.update {
+                        it.copy(
+                            actionError = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudieron actualizar las reservas."
+                            )
+                        )
+                    }
                 }
                 .collect { reservations ->
                     val myUid = authRepository.currentUserId.orEmpty()

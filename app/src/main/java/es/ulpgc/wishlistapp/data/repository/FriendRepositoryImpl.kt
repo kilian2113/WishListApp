@@ -1,10 +1,12 @@
 package es.ulpgc.wishlistapp.data.repository
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import es.ulpgc.wishlistapp.data.firebase.await
+import es.ulpgc.wishlistapp.data.firebase.runMappedFirebaseOperation
+import es.ulpgc.wishlistapp.data.firebase.withFirestoreOperationTimeout
 import es.ulpgc.wishlistapp.data.mapper.*
 import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.CannotAddYourselfException
@@ -21,9 +23,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 class FriendRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
@@ -155,21 +154,6 @@ class FriendRepositoryImpl(
             Unit
         }
     }
-
-    private suspend fun <T> Task<T>.await(): T =
-        suspendCancellableCoroutine { continuation ->
-            addOnCompleteListener { task ->
-                if (continuation.isActive) {
-                    if (task.isSuccessful) {
-                        continuation.resume(task.result)
-                    } else {
-                        continuation.resumeWithException(
-                            task.exception ?: IllegalStateException("La operación de Firebase falló.")
-                        )
-                    }
-                }
-            }
-        }
 
     private sealed interface AddFriendResult {
         data object Added : AddFriendResult

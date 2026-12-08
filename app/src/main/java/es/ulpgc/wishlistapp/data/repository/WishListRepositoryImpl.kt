@@ -1,10 +1,12 @@
 package es.ulpgc.wishlistapp.data.repository
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import es.ulpgc.wishlistapp.data.firebase.await
+import es.ulpgc.wishlistapp.data.firebase.runMappedFirebaseOperation
+import es.ulpgc.wishlistapp.data.firebase.withFirestoreOperationTimeout
 import es.ulpgc.wishlistapp.data.mapper.*
 import es.ulpgc.wishlistapp.data.service.NetworkConnectivityChecker
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
@@ -16,13 +18,10 @@ import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 class WishListRepositoryImpl(
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val firebaseAuth: FirebaseAuth,
+    private val firestore: FirebaseFirestore,
     private val networkConnectivityChecker: NetworkConnectivityChecker
 ) : WishListRepository {
 
@@ -265,79 +264,67 @@ class WishListRepositoryImpl(
         }
     }
 
-    override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> = runCatching {
-        val myUid = currentUserId.orEmpty()
-        val isOwner = (myUid == userId)
+    override suspend fun loadUserWishLists(userId: String): Result<List<WishList>> =
+        runMappedFirebaseOperation {
+            val myUid = currentUserId.orEmpty()
+            val isOwner = (myUid == userId)
 
-        val querySnapshot = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .get()
-            .await()
+            val querySnapshot = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .get()
+                .await()
 
-        querySnapshot.documents.mapNotNull { doc ->
-            val wishList = doc.toWishList() ?: return@mapNotNull null
-            if (isOwner) {
-                wishList
-            } else {
-                when (wishList.visibility) {
-                    WishListVisibility.PUBLIC -> wishList
-                    WishListVisibility.PRIVATE_FRIENDS -> {
-                        if (wishList.allowedFriendUids.contains(myUid)) wishList else null
+            querySnapshot.documents.mapNotNull { doc ->
+                val wishList = doc.toWishList() ?: return@mapNotNull null
+                if (isOwner) {
+                    wishList
+                } else {
+                    when (wishList.visibility) {
+                        WishListVisibility.PUBLIC -> wishList
+                        WishListVisibility.PRIVATE_FRIENDS -> {
+                            if (wishList.allowedFriendUids.contains(myUid)) wishList else null
+                        }
                     }
                 }
             }
         }
-    }.mapFirebaseExceptions()
 
-    override suspend fun getUserWishList(userId: String, listId: String): Result<WishList> = runCatching {
-        val myUid = currentUserId.orEmpty()
-        val isOwner = (myUid == userId)
+    override suspend fun getUserWishList(userId: String, listId: String): Result<WishList> =
+        runMappedFirebaseOperation {
+            val myUid = currentUserId.orEmpty()
+            val isOwner = (myUid == userId)
 
-        val doc = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
-            .get()
-            .await()
+            val doc = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
+                .get()
+                .await()
 
-        val wishList = doc.toWishList() ?: throw WishListNotFoundException()
+            val wishList = doc.toWishList() ?: throw WishListNotFoundException()
 
-        if (!isOwner && wishList.visibility == WishListVisibility.PRIVATE_FRIENDS && !wishList.allowedFriendUids.contains(myUid)) {
-            throw BackendPermissionDeniedException(
-                message = "No tienes permiso para acceder a esta lista privada."
-            )
+            if (!isOwner && wishList.visibility == WishListVisibility.PRIVATE_FRIENDS && !wishList.allowedFriendUids.contains(myUid)) {
+                throw BackendPermissionDeniedException(
+                    message = "No tienes permiso para acceder a esta lista privada."
+                )
+            }
+
+            wishList
         }
 
-        wishList
-    }.mapFirebaseExceptions()
+    override suspend fun loadUserGifts(userId: String, listId: String): Result<List<Gift>> =
+        runMappedFirebaseOperation {
+            val querySnapshot = firestore.collection("users")
+                .document(userId)
+                .collection("wishlists")
+                .document(listId)
+                .collection("gifts")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .get()
+                .await()
 
-    override suspend fun loadUserGifts(userId: String, listId: String): Result<List<Gift>> = runCatching {
-        val querySnapshot = firestore.collection("users")
-            .document(userId)
-            .collection("wishlists")
-            .document(listId)
-            .collection("gifts")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .get()
-            .await()
-
-        querySnapshot.documents.mapNotNull { doc -> doc.toGift() }
-    }.mapFirebaseExceptions()
-
-    private suspend fun <T> Task<T>.await(): T =
-        suspendCancellableCoroutine { continuation ->
-            addOnCompleteListener { task ->
-                if (continuation.isActive) {
-                    if (task.isSuccessful) {
-                        continuation.resume(task.result)
-                    } else {
-                        continuation.resumeWithException(
-                            task.exception ?: IllegalStateException("La operación de Firebase falló.")
-                        )
-                    }
-                }
-            }
+            querySnapshot.documents.mapNotNull { doc -> doc.toGift() }
         }
 }

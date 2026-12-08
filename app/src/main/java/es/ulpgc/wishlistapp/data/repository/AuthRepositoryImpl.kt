@@ -1,15 +1,16 @@
 package es.ulpgc.wishlistapp.data.repository
 
 import android.util.Log
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import es.ulpgc.wishlistapp.data.firebase.await
 import es.ulpgc.wishlistapp.data.mapper.*
 import es.ulpgc.wishlistapp.data.service.UsernameRegistry
 import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.error.InvalidUsernameException
 import es.ulpgc.wishlistapp.domain.error.UsernameAlreadyTakenException
 import es.ulpgc.wishlistapp.domain.model.User
 import es.ulpgc.wishlistapp.domain.policy.UsernamePolicy
@@ -19,7 +20,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 class AuthRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
@@ -40,11 +40,7 @@ class AuthRepositoryImpl(
     ): Result<User> {
         val normalizedUsername = UsernamePolicy.normalize(username)
         if (!UsernamePolicy.isValid(normalizedUsername)) {
-            return Result.failure(
-                IllegalArgumentException(
-                    "El nombre de usuario debe tener entre 3 y 20 caracteres: letras, números o guion bajo."
-                )
-            )
+            return Result.failure(InvalidUsernameException())
         }
 
         var createdUser: FirebaseUser? = null
@@ -110,8 +106,11 @@ class AuthRepositoryImpl(
         } catch (exception: CancellationException) {
             createdUser?.let { user ->
                 withContext(NonCancellable) {
-                    runCatching { user.delete().await() }
-                        .onFailure(exception::addSuppressed)
+                    try {
+                        user.delete().await()
+                    } catch (cleanupException: Exception) {
+                        exception.addSuppressed(cleanupException)
+                    }
                 }
             }
             throw exception
@@ -198,21 +197,6 @@ class AuthRepositoryImpl(
                 }
         }
     }
-
-    private suspend fun <T> Task<T>.await(): T =
-        suspendCancellableCoroutine { continuation ->
-            addOnCompleteListener { task ->
-                if (continuation.isActive) {
-                    if (task.isSuccessful) {
-                        continuation.resume(task.result)
-                    } else {
-                        continuation.resumeWithException(
-                            task.exception ?: IllegalStateException("La operación de Firebase falló.")
-                        )
-                    }
-                }
-            }
-        }
 
     private sealed interface RegistrationResult {
         data object Created : RegistrationResult
