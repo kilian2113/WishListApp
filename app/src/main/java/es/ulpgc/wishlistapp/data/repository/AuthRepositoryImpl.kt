@@ -7,11 +7,13 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.data.service.UsernameRegistry
+import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.error.UsernameAlreadyTakenException
 import es.ulpgc.wishlistapp.domain.model.User
-import es.ulpgc.wishlistapp.domain.model.UsernamePolicy
+import es.ulpgc.wishlistapp.domain.policy.UsernamePolicy
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
-import es.ulpgc.wishlistapp.domain.repository.BackendPermissionDeniedException
-import es.ulpgc.wishlistapp.domain.repository.UsernameAlreadyTakenException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine

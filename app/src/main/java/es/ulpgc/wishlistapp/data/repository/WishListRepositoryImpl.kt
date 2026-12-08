@@ -5,11 +5,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
-import es.ulpgc.wishlistapp.domain.repository.BackendPermissionDeniedException
-import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume

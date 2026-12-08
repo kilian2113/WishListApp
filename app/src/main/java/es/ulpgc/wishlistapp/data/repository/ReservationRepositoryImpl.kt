@@ -2,9 +2,10 @@ package es.ulpgc.wishlistapp.data.repository
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.GiftReservation
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
-import es.ulpgc.wishlistapp.domain.repository.UserNotAuthenticatedException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
