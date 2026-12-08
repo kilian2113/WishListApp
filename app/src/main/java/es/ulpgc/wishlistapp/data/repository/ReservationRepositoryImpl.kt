@@ -2,6 +2,13 @@ package es.ulpgc.wishlistapp.data.repository
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import es.ulpgc.wishlistapp.data.mapper.*
+import es.ulpgc.wishlistapp.domain.error.CannotCancelAnotherUsersReservationException
+import es.ulpgc.wishlistapp.domain.error.GiftAlreadyReservedByYouException
+import es.ulpgc.wishlistapp.domain.error.GiftReservedByAnotherUserException
+import es.ulpgc.wishlistapp.domain.error.OwnListReservationNotAllowedException
+import es.ulpgc.wishlistapp.domain.error.ReservationNotFoundException
+import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
 import es.ulpgc.wishlistapp.domain.model.GiftReservation
 import es.ulpgc.wishlistapp.domain.repository.ReservationRepository
 import kotlinx.coroutines.channels.awaitClose
@@ -11,8 +18,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 class ReservationRepositoryImpl(
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val firebaseAuth: FirebaseAuth,
+    private val firestore: FirebaseFirestore
 ) : ReservationRepository {
 
     private val currentUserId: String?
@@ -26,13 +33,13 @@ class ReservationRepositoryImpl(
         val reserverUid = currentUserId
         if (reserverUid == null) {
             return@suspendCancellableCoroutine continuation.resume(
-                Result.failure(Exception("Usuario no autenticado."))
+                Result.failure(UserNotAuthenticatedException("Usuario no autenticado."))
             )
         }
 
         if (reserverUid == ownerUid) {
             return@suspendCancellableCoroutine continuation.resume(
-                Result.failure(Exception("No puedes reservar regalos de tu propia lista."))
+                Result.failure(OwnListReservationNotAllowedException())
             )
         }
 
@@ -43,9 +50,9 @@ class ReservationRepositoryImpl(
             if (snapshot.exists()) {
                 val existingReserver = snapshot.getString("reserverUid")
                 if (existingReserver == reserverUid) {
-                    throw IllegalStateException("Ya has reservado este regalo.")
+                    throw GiftAlreadyReservedByYouException()
                 } else {
-                    throw IllegalStateException("Este regalo ya ha sido reservado por otro usuario.")
+                    throw GiftReservedByAnotherUserException()
                 }
             }
 
@@ -63,7 +70,9 @@ class ReservationRepositoryImpl(
             }
         }.addOnFailureListener { exception ->
             if (continuation.isActive) {
-                continuation.resume(Result.failure(exception))
+                continuation.resume(
+                    Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+                )
             }
         }
     }
@@ -72,7 +81,7 @@ class ReservationRepositoryImpl(
         val reserverUid = currentUserId
         if (reserverUid == null) {
             return@suspendCancellableCoroutine continuation.resume(
-                Result.failure(Exception("Usuario no autenticado."))
+                Result.failure(UserNotAuthenticatedException("Usuario no autenticado."))
             )
         }
 
@@ -81,11 +90,11 @@ class ReservationRepositoryImpl(
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(reservationRef)
             if (!snapshot.exists()) {
-                throw IllegalStateException("La reserva ya no existe.")
+                throw ReservationNotFoundException()
             }
             val existingReserver = snapshot.getString("reserverUid")
             if (existingReserver != reserverUid) {
-                throw IllegalStateException("Solo puedes cancelar tus propias reservas.")
+                throw CannotCancelAnotherUsersReservationException()
             }
             transaction.delete(reservationRef)
         }.addOnSuccessListener {
@@ -94,7 +103,9 @@ class ReservationRepositoryImpl(
             }
         }.addOnFailureListener { exception ->
             if (continuation.isActive) {
-                continuation.resume(Result.failure(exception))
+                continuation.resume(
+                    Result.failure(FirebaseExceptionMapper.toDomainException(exception))
+                )
             }
         }
     }
@@ -104,7 +115,7 @@ class ReservationRepositoryImpl(
             .whereEqualTo("listId", listId)
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close(FirebaseExceptionMapper.toDomainException(error))
                     return@addSnapshotListener
                 }
 
@@ -142,7 +153,7 @@ class ReservationRepositoryImpl(
             .whereEqualTo("reserverUid", reserverUid)
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close(FirebaseExceptionMapper.toDomainException(error))
                     return@addSnapshotListener
                 }
 

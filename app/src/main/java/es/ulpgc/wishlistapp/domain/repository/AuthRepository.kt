@@ -3,6 +3,8 @@ package es.ulpgc.wishlistapp.domain.repository
 import es.ulpgc.wishlistapp.domain.model.User
 
 interface AuthRepository {
+    val currentUserId: String?
+
     suspend fun signUpWithEmail(
         name: String,
         username: String,

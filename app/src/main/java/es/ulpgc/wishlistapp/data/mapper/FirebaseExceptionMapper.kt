@@ -1,0 +1,83 @@
+package es.ulpgc.wishlistapp.data.mapper
+
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.firestore.FirebaseFirestoreException
+import es.ulpgc.wishlistapp.domain.error.AppException
+import es.ulpgc.wishlistapp.domain.error.BackendPermissionDeniedException
+import es.ulpgc.wishlistapp.domain.error.EmailAlreadyRegisteredException
+import es.ulpgc.wishlistapp.domain.error.InvalidCredentialsException
+import es.ulpgc.wishlistapp.domain.error.NoInternetException
+import es.ulpgc.wishlistapp.domain.error.TooManyLoginAttemptsException
+import es.ulpgc.wishlistapp.domain.error.UserNotAuthenticatedException
+import es.ulpgc.wishlistapp.domain.error.UserNotFoundException
+import kotlinx.coroutines.CancellationException
+
+internal object FirebaseExceptionMapper {
+    fun toDomainException(exception: Throwable): Throwable =
+        when (exception) {
+            is CancellationException,
+            is AppException -> exception
+
+            is FirebaseNetworkException -> NoInternetException(cause = exception)
+            is FirebaseFirestoreException -> exception.toDomainException()
+            is FirebaseAuthException -> exception.toDomainException()
+            else -> exception
+        }
+
+    private fun FirebaseFirestoreException.toDomainException(): Throwable =
+        when (code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                BackendPermissionDeniedException(cause = this)
+
+            FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                UserNotAuthenticatedException(cause = this)
+
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+                NoInternetException(cause = this)
+
+            else -> this
+        }
+
+    private fun FirebaseAuthException.toDomainException(): Throwable =
+        when (this) {
+            is FirebaseAuthInvalidCredentialsException ->
+                InvalidCredentialsException(cause = this)
+
+            is FirebaseAuthInvalidUserException -> when (errorCode) {
+                "ERROR_USER_NOT_FOUND" -> UserNotFoundException(cause = this)
+                else -> this
+            }
+
+            is FirebaseAuthUserCollisionException ->
+                EmailAlreadyRegisteredException(cause = this)
+
+            else -> when (errorCode) {
+                "ERROR_NETWORK_REQUEST_FAILED" ->
+                    NoInternetException(cause = this)
+
+                "ERROR_INVALID_CREDENTIAL",
+                "ERROR_INVALID_LOGIN_CREDENTIALS",
+                "ERROR_INVALID_EMAIL",
+                "ERROR_INVALID_PASSWORD",
+                "ERROR_WRONG_PASSWORD" ->
+                    InvalidCredentialsException(cause = this)
+
+                "ERROR_USER_NOT_FOUND" ->
+                    UserNotFoundException(cause = this)
+
+                "ERROR_EMAIL_ALREADY_IN_USE",
+                "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
+                    EmailAlreadyRegisteredException(cause = this)
+
+                "ERROR_TOO_MANY_REQUESTS" ->
+                    TooManyLoginAttemptsException(cause = this)
+
+                else -> this
+            }
+        }
+}

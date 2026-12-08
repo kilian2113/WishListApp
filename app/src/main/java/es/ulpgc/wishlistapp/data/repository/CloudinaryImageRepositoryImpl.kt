@@ -3,7 +3,13 @@ package es.ulpgc.wishlistapp.data.repository
 import android.content.Context
 import android.net.Uri
 import es.ulpgc.wishlistapp.BuildConfig
+import es.ulpgc.wishlistapp.domain.error.ImageOpenException
+import es.ulpgc.wishlistapp.domain.error.ImageTooLargeException
+import es.ulpgc.wishlistapp.domain.error.ImageUploadException
+import es.ulpgc.wishlistapp.domain.error.InvalidImageException
+import es.ulpgc.wishlistapp.domain.error.NoInternetException
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -13,6 +19,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 
 class CloudinaryImageRepository(
@@ -31,30 +38,30 @@ class CloudinaryImageRepository(
             val mimeType = context.contentResolver.getType(imageUri) ?: "image/jpeg"
 
             if (!mimeType.startsWith("image/")) {
-                return@withContext Result.failure(
-                    Exception("El archivo seleccionado no es una imagen válida ($mimeType).")
-                )
+                return@withContext Result.failure(InvalidImageException(mimeType))
             }
 
-            val inputStream: InputStream = context.contentResolver.openInputStream(imageUri)
-                ?: return@withContext Result.failure(
-                    Exception("No se pudo abrir la imagen seleccionada.")
-                )
+            val imageBytes = try {
+                val inputStream: InputStream = context.contentResolver.openInputStream(imageUri)
+                    ?: return@withContext Result.failure(ImageOpenException())
 
-            val imageBytes = inputStream.use { stream ->
-                val buffer = ByteArrayOutputStream()
-                val data = ByteArray(16384)
-                var count: Int
-                while (stream.read(data, 0, data.size).also { count = it } != -1) {
-                    buffer.write(data, 0, count)
+                inputStream.use { stream ->
+                    val buffer = ByteArrayOutputStream()
+                    val data = ByteArray(16384)
+                    var count: Int
+                    while (stream.read(data, 0, data.size).also { count = it } != -1) {
+                        buffer.write(data, 0, count)
+                    }
+                    buffer.toByteArray()
                 }
-                buffer.toByteArray()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                return@withContext Result.failure(ImageOpenException(cause = exception))
             }
 
             if (imageBytes.size > MAX_IMAGE_SIZE_BYTES) {
-                return@withContext Result.failure(
-                    Exception("La imagen supera el tamaño máximo permitido de 10 MB.")
-                )
+                return@withContext Result.failure(ImageTooLargeException())
             }
 
             val fileName = imageUri.lastPathSegment ?: "photo_${System.currentTimeMillis()}.jpg"
@@ -73,24 +80,25 @@ class CloudinaryImageRepository(
                 .post(requestBody)
                 .build()
 
-            okHttpClient.newCall(request).execute().use { response ->
-                val responseBodyText = response.body?.string().orEmpty()
-
-                if (response.isSuccessful) {
-                    val json = JSONObject(responseBodyText)
-                    val secureUrl = json.getString("secure_url")
-                    Result.success(secureUrl)
-                } else {
-                    val cloudinaryErrorMessage = try {
-                        JSONObject(responseBodyText).getJSONObject("error").getString("message")
-                    } catch (_: Exception) {
-                        "Error HTTP ${response.code}"
+            try {
+                okHttpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val responseBodyText = response.body?.string().orEmpty()
+                        val secureUrl = JSONObject(responseBodyText).getString("secure_url")
+                        Result.success(secureUrl)
+                    } else {
+                        Result.failure(ImageUploadException())
                     }
-                    Result.failure(Exception("Error en Cloudinary (${response.code}): $cloudinaryErrorMessage"))
                 }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: IOException) {
+                Result.failure(NoInternetException(cause = exception))
             }
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(ImageUploadException(cause = e))
         }
     }
 }
