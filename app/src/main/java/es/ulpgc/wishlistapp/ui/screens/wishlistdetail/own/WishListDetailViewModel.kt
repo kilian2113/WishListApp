@@ -1,11 +1,11 @@
 package es.ulpgc.wishlistapp.ui.screens.wishlistdetail.own
 
-import android.webkit.URLUtil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.ulpgc.wishlistapp.domain.model.Gift
 import es.ulpgc.wishlistapp.domain.model.GiftPriority
 import es.ulpgc.wishlistapp.domain.model.WishListVisibility
+import es.ulpgc.wishlistapp.domain.policy.UrlPolicy
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.ImageRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
@@ -357,7 +357,7 @@ class WishListDetailViewModel(
             0.0
         }
 
-        if (productUrl.isNotBlank() && !URLUtil.isValidUrl(productUrl)) {
+        if (productUrl.isNotBlank() && !UrlPolicy.isValid(productUrl)) {
             urlErr = "El enlace debe ser una URL válida (ej. https://...)."
             hasError = true
         }
