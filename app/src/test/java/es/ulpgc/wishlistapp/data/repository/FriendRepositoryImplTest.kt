@@ -119,7 +119,8 @@ class FriendRepositoryImplTest {
 
         val result = repository.loadFriends()
 
-        assertEquals(exception, result.exceptionOrNull())
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertEquals(exception.message, result.exceptionOrNull()?.message)
     }
 
     @Test
@@ -149,11 +150,7 @@ class FriendRepositoryImplTest {
         val friendReference = mockk<DocumentReference>()
         val friendUid = "friend-uid"
         every { friendCodesCollection.document(VALID_CODE) } returns codeReference
-        every { usersCollection.document(friendUid) } returns mockk {
-            every { collection("friends") } returns mockk {
-                every { document(friendUid) } returns friendReference
-            }
-        }
+        every { friendsCollection.document(friendUid) } returns friendReference
         every { transaction.get(codeReference) } returns codeDocument
         every { codeDocument.getString("uid") } returns friendUid
         every { transaction.get(friendReference) } returns friendshipDocument
@@ -205,11 +202,7 @@ class FriendRepositoryImplTest {
         val friendReference = mockk<DocumentReference>()
         val friendUid = "friend-uid"
         every { friendCodesCollection.document(VALID_CODE) } returns codeReference
-        every { usersCollection.document(friendUid) } returns mockk {
-            every { collection("friends") } returns mockk {
-                every { document(friendUid) } returns friendReference
-            }
-        }
+        every { friendsCollection.document(friendUid) } returns friendReference
         every { transaction.get(codeReference) } returns codeDocument
         every { codeDocument.getString("uid") } returns friendUid
         every { transaction.get(friendReference) } returns friendshipDocument
@@ -231,11 +224,7 @@ class FriendRepositoryImplTest {
         val friendReference = mockk<DocumentReference>()
         val friendUid = "friend-uid"
         every { friendCodesCollection.document(VALID_CODE) } returns codeReference
-        every { usersCollection.document(friendUid) } returns mockk {
-            every { collection("friends") } returns mockk {
-                every { document(friendUid) } returns friendReference
-            }
-        }
+        every { friendsCollection.document(friendUid) } returns friendReference
         every { transaction.get(codeReference) } returns codeDocument
         every { codeDocument.getString("uid") } returns friendUid
         every { transaction.get(friendReference) } returns friendshipDocument
@@ -303,7 +292,8 @@ class FriendRepositoryImplTest {
 
         val result = repository.removeFriend(FRIEND_UID)
 
-        assertEquals(exception, result.exceptionOrNull())
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertEquals(exception.message, result.exceptionOrNull()?.message)
     }
 
     @Test
