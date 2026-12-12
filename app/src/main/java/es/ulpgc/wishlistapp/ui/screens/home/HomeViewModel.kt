@@ -6,6 +6,7 @@ import es.ulpgc.wishlistapp.domain.model.Friend
 import es.ulpgc.wishlistapp.domain.model.WishList
 import es.ulpgc.wishlistapp.domain.repository.FriendRepository
 import es.ulpgc.wishlistapp.domain.repository.WishListRepository
+import es.ulpgc.wishlistapp.ui.error.ErrorMessageMapper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -74,7 +75,10 @@ class HomeViewModel(
                     _state.update {
                         it.copy(
                             isLoadingFriends = false,
-                            friendsError = "No se pudieron cargar los amigos."
+                            friendsError = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudieron cargar los amigos."
+                            )
                         )
                     }
                 }
@@ -95,7 +99,10 @@ class HomeViewModel(
                     _state.update {
                         it.copy(
                             isLoadingWishLists = false,
-                            wishListsError = "No se pudieron cargar tus listas."
+                            wishListsError = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudieron cargar tus listas."
+                            )
                         )
                     }
                 }

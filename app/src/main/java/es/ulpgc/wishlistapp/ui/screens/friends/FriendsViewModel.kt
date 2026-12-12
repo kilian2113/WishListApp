@@ -86,11 +86,14 @@ class FriendsViewModel(
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { exception ->
                     _state.update {
                         it.copy(
                             isLoadingFriends = false,
-                            friendsError = "No se pudo cargar la lista de amigos."
+                            friendsError = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudo cargar la lista de amigos."
+                            )
                         )
                     }
                 }
@@ -194,11 +197,14 @@ class FriendsViewModel(
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { exception ->
                     _state.update {
                         it.copy(
                             isRemovingFriend = false,
-                            removeFriendError = "No se pudo eliminar a ${friend.name}. Inténtalo de nuevo."
+                            removeFriendError = ErrorMessageMapper.toSpanishMessage(
+                                exception,
+                                "No se pudo eliminar a ${friend.name}. Inténtalo de nuevo."
+                            )
                         )
                     }
                 }
