@@ -51,6 +51,10 @@ fun <T> neverCompletingTask(): Task<T> {
 fun FirebaseFirestore.completeTransactionImmediately(transaction: Transaction) {
     every { runTransaction<Any?>(any()) } answers {
         val function = firstArg<Transaction.Function<Any?>>()
-        successTask(function.apply(transaction))
+        try {
+            successTask(function.apply(transaction))
+        } catch (e: Exception) {
+            failureTask(e)
+        }
     }
 }
