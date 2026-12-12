@@ -31,6 +31,10 @@ class AuthRepositoryImpl(
     override val currentUserId: String?
         get() = firebaseAuth.currentUser?.uid
 
+    override fun signOut() {
+        firebaseAuth.signOut()
+    }
+
     override suspend fun signUpWithEmail(
         name: String,
         username: String,

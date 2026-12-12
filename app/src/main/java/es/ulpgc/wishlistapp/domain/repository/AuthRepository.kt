@@ -5,6 +5,8 @@ import es.ulpgc.wishlistapp.domain.model.User
 interface AuthRepository {
     val currentUserId: String?
 
+    fun signOut()
+
     suspend fun signUpWithEmail(
         name: String,
         username: String,

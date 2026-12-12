@@ -69,7 +69,10 @@ import es.ulpgc.wishlistapp.ui.screens.profile.components.profileShirtSizes
 import es.ulpgc.wishlistapp.ui.screens.profile.components.profileShoeSizes
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel) {
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    onSignOut: () -> Unit = {}
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when {
@@ -99,7 +102,8 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
 
         else -> ProfileContent(
             state = state,
-            onEvent = viewModel::onEvent
+            onEvent = viewModel::onEvent,
+            onSignOut = onSignOut
         )
     }
 }
@@ -108,6 +112,7 @@ fun ProfileScreen(viewModel: ProfileViewModel) {
 fun ProfileContent(
     state: ProfileState,
     onEvent: (ProfileEvent) -> Unit,
+    onSignOut: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = state.profile ?: return
@@ -185,6 +190,13 @@ fun ProfileContent(
                                 onClick = {
                                     menuExpanded = false
                                     onEvent(ProfileEvent.StartEditing)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Cerrar sesión", color = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onSignOut()
                                 }
                             )
                         }
