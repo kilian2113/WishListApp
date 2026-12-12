@@ -81,6 +81,35 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun signOutCallsFirebaseAuthSignOut() {
+        every { firebaseAuth.signOut() } returns Unit
+
+        repository.signOut()
+
+        verify(exactly = 1) { firebaseAuth.signOut() }
+    }
+
+    @Test
+    fun sessionPersistsConsistentlyAcrossMultipleAccesses() {
+        assertEquals(USER_UID, repository.currentUserId)
+        assertEquals(USER_UID, repository.currentUserId)
+        verify(exactly = 2) { firebaseAuth.currentUser }
+    }
+
+    @Test
+    fun signOutClearsActiveUserSession() {
+        every { firebaseAuth.signOut() } answers {
+            every { firebaseAuth.currentUser } returns null
+        }
+
+        assertEquals(USER_UID, repository.currentUserId)
+        repository.signOut()
+
+        assertEquals(null, repository.currentUserId)
+        verify(exactly = 1) { firebaseAuth.signOut() }
+    }
+
+    @Test
     fun signUpWithInvalidUsernameFailsBeforeCallingFirebase() = runTest {
         val result = repository.signUpWithEmail(
             name = NAME,
