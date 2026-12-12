@@ -79,13 +79,17 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 
 <div align="center">
 
-| Inicio de sesión | Inicio | Mis listas |
-|---|---|---|
-| <img src="docs/capturas/login.png" width="220"/> | <img src="docs/capturas/inicio.png" width="220"/> | <img src="docs/capturas/listas.png" width="220"/> |
-
-| Detalle de lista | Lista de un amigo | Amigos | Perfil |
+| Registro | Inicio de sesión | Inicio | Mis listas |
 |---|---|---|---|
-| <img src="docs/capturas/detalle_lista.png" width="200"/> | <img src="docs/capturas/lista_amigo.png" width="200"/> | <img src="docs/capturas/amigos.png" width="200"/> | <img src="docs/capturas/perfil.png" width="200"/> |
+| <img width="160" height="366" alt="registro" src="https://github.com/user-attachments/assets/2d0d1fd0-1fa6-4f7e-bd5f-11303314ab51" /> | <img width="160" height="366" alt="iniciarSesion" src="https://github.com/user-attachments/assets/43282675-229e-40bb-8d7e-20ba00bdcc58" /> | <img width="160" height="366" alt="inicio" src="https://github.com/user-attachments/assets/1c6b9ac8-4fb5-4383-9350-62748057b359" /> | <img width="160" height="366" alt="misListas" src="https://github.com/user-attachments/assets/be67f30c-f192-4c8e-9aa4-3c1386084aee" /> |
+
+| Detalle de lista | Añadir regalo | Amigos | Perfil de amigo |
+|---|---|---|---|
+| <img width="160" height="366" alt="detalleLista" src="https://github.com/user-attachments/assets/24fb533b-b18d-4d05-881e-29f151df0aaa" /> | <img width="160" height="366" alt="añadirRegalo" src="https://github.com/user-attachments/assets/a823bbf1-0385-4536-89eb-8cb19f561d22" /> | <img width="160" height="366" alt="amigos" src="https://github.com/user-attachments/assets/2c8beb1f-a634-4f93-8921-4ddf77f70848" /> | <img width="160" height="366" alt="perfilAmigo" src="https://github.com/user-attachments/assets/73ae9ed6-aacd-4797-9edd-3488b0ee195b" /> |
+
+| Lista de un amigo | Detalle de regalo | Perfil | Editar Perfil |
+|---|---|---|---|
+| <img width="160" height="366" alt="listaAmigo" src="https://github.com/user-attachments/assets/368ea77c-79a2-4520-b195-74850a1d32ed" /> | <img width="160" height="366" alt="detalleRegalo" src="https://github.com/user-attachments/assets/06265baf-01f6-4a09-bcd8-3333b050ab36" /> | <img width="160" height="366" alt="perfil" src="https://github.com/user-attachments/assets/03163d1a-c66d-42b0-8c7e-5fb6f6086395" /> | <img width="160" height="366" alt="editarPerfil" src="https://github.com/user-attachments/assets/503b2c88-7b5d-4b14-982e-8d9ffb67c959" /> |
 
 </div>
 
