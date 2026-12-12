@@ -15,6 +15,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.compose.runtime.remember
+import com.google.firebase.auth.FirebaseAuth
+import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.ui.screens.friends.FriendsScreen
 import es.ulpgc.wishlistapp.ui.screens.friends.FriendsViewModel
 import es.ulpgc.wishlistapp.ui.screens.home.HomeScreen
@@ -34,6 +37,7 @@ import es.ulpgc.wishlistapp.ui.screens.wishlistdetail.own.WishListDetailViewMode
 import es.ulpgc.wishlistapp.ui.screens.wishlists.WishListsScreen
 import es.ulpgc.wishlistapp.ui.screens.wishlists.WishListsViewModel
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 sealed class Screen(val route: String) {
     data object Register : Screen("register")
@@ -59,7 +63,16 @@ sealed class Screen(val route: String) {
 @Composable
 fun NavGraph(
     navController: NavHostController = rememberNavController(),
-    startDestination: String = Screen.SignIn.route
+    authRepository: AuthRepository = koinInject(),
+    startDestination: String = remember(authRepository) {
+        if (authRepository.currentUserId != null) {
+            val firebaseUser = FirebaseAuth.getInstance().currentUser
+            val userName = firebaseUser?.displayName?.takeIf { it.isNotBlank() } ?: "Usuario"
+            Screen.Home.createRoute(userName)
+        } else {
+            Screen.SignIn.route
+        }
+    }
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -86,8 +99,10 @@ fun NavGraph(
                     onDestinationSelected = { route ->
                         if (route != currentRoute) {
                             val destinationRoute = if (route == Screen.Home.route) {
-                                val homeEntry = navController.getBackStackEntry(Screen.Home.route)
-                                val userName = homeEntry.arguments?.getString("userName") ?: "Usuario"
+                                val homeEntry = runCatching { navController.getBackStackEntry(Screen.Home.route) }.getOrNull()
+                                val userName = homeEntry?.arguments?.getString("userName")
+                                    ?: FirebaseAuth.getInstance().currentUser?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: "Usuario"
                                 Screen.Home.createRoute(userName)
                             } else {
                                 route
@@ -205,7 +220,15 @@ fun NavGraph(
 
             composable(Screen.Profile.route) {
                 val profileViewModel: ProfileViewModel = koinViewModel()
-                ProfileScreen(viewModel = profileViewModel)
+                ProfileScreen(
+                    viewModel = profileViewModel,
+                    onSignOut = {
+                        authRepository.signOut()
+                        navController.navigate(Screen.SignIn.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
 
             composable(
