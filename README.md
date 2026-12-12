@@ -53,7 +53,7 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 
 | Módulo | Funcionalidades |
 |---|---|
-| **Autenticación** | Registro con nombre, nombre de usuario único, correo, fecha de nacimiento, contraseña y aceptación de los términos de uso. Inicio de sesión con correo y contraseña. |
+| **Autenticación** | Registro con nombre, nombre de usuario único, correo, fecha de nacimiento, contraseña y aceptación de los términos de uso. Inicio de sesión con correo y contraseña. **Persistencia de la sesión** en el dispositivo (auto-login al abrir la app) y opción de cerrar sesión desde el menú del perfil. |
 | **Inicio** | Número de amigos y de listas, cumpleaños de los amigos en los próximos 30 días y próximos eventos de las listas propias (máximo 10). |
 | **Mis listas** | Crear, editar y eliminar listas con nombre, descripción y fecha del evento. Visibilidad para todos los amigos o solo para amigos seleccionados. |
 | **Regalos** | Añadir, editar y eliminar regalos con nombre, precio, prioridad (alta, media o baja), descripción, enlace al producto e imagen subida desde la galería. |
@@ -110,6 +110,7 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 | Firebase (BOM) · Authentication y Cloud Firestore | 33.5.1 |
 | Coil (carga de imágenes) | 2.7.0 |
 | OkHttp (subida de imágenes a Cloudinary) | 4.12.0 |
+| MockK (framework de pruebas unitarias) | 1.13.13 |
 | Kotlin Coroutines | 1.9.0 |
 | SDK de Android | `compileSdk 37` · `targetSdk 35` · `minSdk 24` (Android 7.0) |
 
@@ -148,6 +149,12 @@ app/src/main/java/es/ulpgc/wishlistapp/
     ├── navigation/         # NavGraph y menú inferior
     ├── error/              # ErrorMessageMapper
     └── theme/              # Tema de Material 3
+
+app/src/test/java/es/ulpgc/wishlistapp/
+├── data/                   # Tests de repositorios (Auth, Friends, Profile, WishList, Reservation, Cloudinary) y mappers
+├── domain/                 # Tests de políticas de dominio (Username, FriendCode, Url)
+├── ui/                     # Tests de ViewModels de todas las pantallas y ErrorMessageMapper
+└── util/                   # Reglas de corrutinas (MainDispatcherRule) y mocks de Firebase Tasks (TaskMocks)
 ```
 
 ### Modelo de datos
@@ -357,11 +364,12 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Pruebas
 
-El proyecto incluye **tests unitarios** (JUnit 4, MockK y `kotlinx-coroutines-test`) en `app/src/test/`, que cubren:
+El proyecto cuenta con una cobertura completa de **tests unitarios** (JUnit 4, MockK y `kotlinx-coroutines-test`) en `app/src/test/`, que cubren:
 
-- Los **ViewModels** de todas las pantallas: carga, validaciones, estados de carga y errores (por ejemplo, sin conexión o regalo ya reservado), sustituyendo los repositorios por dobles de prueba.
-- Las **reglas del dominio**: nombre de usuario, código de amigo y URL.
-- El **tratamiento de errores** (`ErrorMessageMapper`) y la **capa de datos** (`FirestoreMappers` y `CloudinaryImageRepository`).
+- **La capa de datos completa**: todos los repositorios de Firebase y Cloudinary (`AuthRepositoryImpl`, `FriendRepositoryImpl`, `ProfileRepositoryImpl`, `WishListRepositoryImpl`, `ReservationRepositoryImpl` y `CloudinaryImageRepository`), simulando operaciones asíncronas de Firebase Tasks y transacciones de Firestore mediante utilidades creadas a medida (`TaskMocks.kt`).
+- Los **ViewModels** de todas las pantallas: carga, validaciones, estados de carga y errores (por ejemplo, sin conexión o regalo ya reservado), sustituyendo los repositorios por dobles de prueba con MockK.
+- Las **reglas del dominio y políticas**: validación de nombre de usuario (`UsernamePolicy`), código de amigo (`FriendCodePolicy`) y URLs (`UrlPolicy`).
+- El **tratamiento de errores** (`ErrorMessageMapper`) y los **mapeadores de datos** (`FirestoreMapper` y `FirebaseExceptionMapper`).
 
 Para ejecutarlos:
 
