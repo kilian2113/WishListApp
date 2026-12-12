@@ -29,7 +29,6 @@ WishListApp es una aplicación Android nativa para crear y compartir listas de d
    - [Compilación y ejecución](#compilación-y-ejecución)
 7. [Pruebas](#pruebas)
 8. [Librerías, recursos y licencias](#librerías-recursos-y-licencias)
-9. [Uso de IA generativa](#uso-de-ia-generativa)
 
 ---
 
@@ -53,7 +52,7 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 
 | Módulo | Funcionalidades |
 |---|---|
-| **Autenticación** | Registro con nombre, nombre de usuario único, correo, fecha de nacimiento, contraseña y aceptación de los términos de uso. Inicio de sesión con correo y contraseña. **Persistencia de la sesión** en el dispositivo (auto-login al abrir la app) y opción de cerrar sesión desde el menú del perfil. |
+| **Autenticación** | Registro con nombre, nombre de usuario único, correo, fecha de nacimiento, contraseña y aceptación de los términos de uso. Inicio de sesión con correo y contraseña. Persistencia de la sesión en el dispositivo (auto-login al abrir la app) y opción de cerrar sesión desde el menú del perfil. |
 | **Inicio** | Número de amigos y de listas, cumpleaños de los amigos en los próximos 30 días y próximos eventos de las listas propias (máximo 10). |
 | **Mis listas** | Crear, editar y eliminar listas con nombre, descripción y fecha del evento. Visibilidad para todos los amigos o solo para amigos seleccionados. |
 | **Regalos** | Añadir, editar y eliminar regalos con nombre, precio, prioridad (alta, media o baja), descripción, enlace al producto e imagen subida desde la galería. |
@@ -62,20 +61,9 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 | **Reservas** | Reservar y cancelar regalos en las listas de los amigos, con el estado (disponible, reservado por mí, reservado por otro) actualizado en tiempo real. |
 | **Errores** | Mensajes en español para los errores habituales (sin conexión, credenciales incorrectas, código de amigo inexistente, regalo ya reservado…). Las escrituras sin conexión fallan con un aviso en lugar de quedarse bloqueadas. |
 
-### Fuera del alcance de esta versión
-
-- Versión para iOS.
-- Inicio de sesión con proveedores externos (Google, etc.).
-- Notificaciones de cumpleaños y eventos próximos, y aviso cuando el propietario de una lista elimina un regalo que se había reservado.
-- Hacer la foto del regalo con la cámara desde la propia aplicación (actualmente se elige desde la galería).
-- Funcionamiento completo sin conexión.
-- Una pantalla que reúna todos los regalos que ha reservado el usuario.
-
 ---
 
 ## Capturas de pantalla
-
-<!-- Sustituir por las capturas reales, guardadas en docs/capturas/ -->
 
 <div align="center">
 
@@ -121,14 +109,14 @@ La aplicación está dirigida a usuarios de Android que quieren organizar regalo
 La aplicación sigue el patrón **MVVM (Model-View-ViewModel)** con el patrón **Repositorio** e **inyección de dependencias con Koin**. El código se organiza en tres capas:
 
 - **`ui/`**: la **Vista** (pantallas y componentes de Jetpack Compose) y los **ViewModels**. Cada pantalla tiene un `ViewModel` que expone su estado como `StateFlow` y recibe las acciones del usuario como eventos.
-- **`domain/`**: los modelos, las interfaces de los repositorios, las reglas de validación (`policy/`) y las excepciones propias de la aplicación. No depende de Firebase.
+- **`domain/`**: los modelos, las interfaces de los repositorios, las reglas de validación ([`policy/`](./app/src/main/java/es/ulpgc/wishlistapp/domain/policy)) y las excepciones propias de la aplicación. No depende de Firebase.
 - **`data/`**: las implementaciones de los repositorios, las únicas clases que se comunican con Firebase y Cloudinary. Traducen los documentos de Firestore a modelos y los errores de Firebase a excepciones del dominio.
 
 Las operaciones de red se ejecutan con **corrutinas** en `viewModelScope`, sin bloquear la interfaz. Las consultas puntuales devuelven `Result<T>` y los datos en tiempo real (las reservas) se exponen como `Flow`. Los errores se convierten en excepciones del dominio en la capa de datos y en mensajes en español en la capa de interfaz (`ErrorMessageMapper`).
 
 ### Estructura del proyecto
 
-```
+```s
 app/src/main/java/es/ulpgc/wishlistapp/
 ├── MainActivity.kt         # Punto de entrada de la interfaz
 ├── WishlistApp.kt          # Clase Application: arranca Koin
@@ -178,7 +166,7 @@ Los datos se almacenan en **Cloud Firestore** y las imágenes de los regalos en 
 ### Requisitos
 
 - **Android Studio** en una versión reciente compatible con Android Gradle Plugin 9.5.1.
-- **JDK 25** para ejecutar Gradle. El proyecto lo indica en `gradle/gradle-daemon-jvm.properties`; si no está instalado, Gradle intenta descargarlo. También puede instalarse manualmente (por ejemplo, [Eclipse Temurin 25](https://adoptium.net/)).
+- **JDK 25** para ejecutar Gradle. El proyecto lo indica en `gradle/gradle-daemon-jvm.properties`; si no está instalado, Gradle intenta descargarlo. También puede instalarse manualmente.
 - **Android SDK Platform 37** (se instala desde el SDK Manager de Android Studio).
 - Un **emulador o dispositivo** con Android 7.0 (API 24) o superior y **conexión a Internet**. Las pruebas se realizaron en un emulador *Medium Phone* con API 37.
 - Una cuenta de **Firebase** y otra de **Cloudinary** (ambas tienen planes gratuitos).
@@ -350,7 +338,7 @@ Gradle lee estos valores y los expone en `BuildConfig`.
    ```
 2. Abrir la carpeta del proyecto en Android Studio y esperar a que termine la sincronización de Gradle.
 3. Añadir `app/google-services.json` y configurar `local.properties` como se indica arriba.
-4. Seleccionar un emulador o dispositivo y pulsar **▶**.
+4. Seleccionar un emulador o dispositivo y pulsar **`Run`**.
 
 También puede generarse el APK de depuración desde la terminal:
 
@@ -366,7 +354,7 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 El proyecto cuenta con una cobertura completa de **tests unitarios** (JUnit 4, MockK y `kotlinx-coroutines-test`) en `app/src/test/`, que cubren:
 
-- **La capa de datos completa**: todos los repositorios de Firebase y Cloudinary (`AuthRepositoryImpl`, `FriendRepositoryImpl`, `ProfileRepositoryImpl`, `WishListRepositoryImpl`, `ReservationRepositoryImpl` y `CloudinaryImageRepository`), simulando operaciones asíncronas de Firebase Tasks y transacciones de Firestore mediante utilidades creadas a medida (`TaskMocks.kt`).
+- **La capa de datos completa**: todos los repositorios de Firebase y Cloudinary (`AuthRepositoryImpl`, `FriendRepositoryImpl`, `ProfileRepositoryImpl`, `WishListRepositoryImpl`, `ReservationRepositoryImpl` y `CloudinaryImageRepository`), simulando operaciones asíncronas de Firebase Tasks y transacciones de Firestore mediante utilidades creadas a medida ([`TaskMocks.kt`](./app/src/test/java/es/ulpgc/wishlistapp/util/TaskMocks.kt)).
 - Los **ViewModels** de todas las pantallas: carga, validaciones, estados de carga y errores (por ejemplo, sin conexión o regalo ya reservado), sustituyendo los repositorios por dobles de prueba con MockK.
 - Las **reglas del dominio y políticas**: validación de nombre de usuario (`UsernamePolicy`), código de amigo (`FriendCodePolicy`) y URLs (`UrlPolicy`).
 - El **tratamiento de errores** (`ErrorMessageMapper`) y los **mapeadores de datos** (`FirestoreMapper` y `FirebaseExceptionMapper`).
@@ -399,13 +387,6 @@ Las pruebas manuales de los flujos completos con Firebase (registro, amigos, lis
 | JUnit 4 | Tests unitarios | EPL 1.0 |
 | MockK | Dobles de prueba en los tests | Apache 2.0 |
 | Cloudinary | Almacenamiento de imágenes (servicio externo, plan gratuito) | Términos de Cloudinary |
-
----
-
-## Uso de IA generativa
-
-Durante el desarrollo se utilizó **GitHub Copilot (modo agente en Visual Studio Code)** y **Gemini en Android Studio**: apoyo en el desarrollo de funcionalidades, la refactorización de la arquitectura, el tratamiento de errores y la escritura de tests unitarios. Ambos agentes trabajaron con las reglas del fichero `AGENT.md`, que les obligan a proponer cada cambio y esperar la aprobación del equipo antes de aplicarlo.
-
 
 ---
 
