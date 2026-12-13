@@ -165,7 +165,7 @@ Los datos se almacenan en **Cloud Firestore** y las imágenes de los regalos en 
 
 ### Requisitos
 
-- **Android Studio** en una versión reciente compatible con Android Gradle Plugin 9.5.1.
+- **Android Studio Rabbit 2 (2026.2.2 Patch 1)** o una versión posterior compatible con Android Gradle Plugin 9.5.1.
 - **JDK 25** para ejecutar Gradle. El proyecto lo indica en `gradle/gradle-daemon-jvm.properties`; si no está instalado, Gradle intenta descargarlo. También puede instalarse manualmente.
 - **Android SDK Platform 37** (se instala desde el SDK Manager de Android Studio).
 - Un **emulador o dispositivo** con Android 7.0 (API 24) o superior y **conexión a Internet**. Las pruebas se realizaron en un emulador *Medium Phone* con API 37.
