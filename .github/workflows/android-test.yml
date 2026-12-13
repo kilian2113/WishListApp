@@ -1,0 +1,53 @@
+name: Android Tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'test/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  android-tests:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Crear google-services.json desde el secreto
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: Dar permisos de ejecución a gradlew
+        run: chmod +x gradlew
+
+      - name: Compilar la app
+        run: ./gradlew assembleDebug
+
+      - name: Ejecutar tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Guardar informe de tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-tests
+          path: app/build/reports/tests/testDebugUnitTest/

@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // El usuario actual tiene a ownerUid en su lista de amigos
+    function isFriendOf(ownerUid) {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(ownerUid));
+    }
+
+    match /users/{userId} {
+      allow get: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || exists(
+            /databases/$(database)/documents/users/$(request.auth.uid)/friends/$(userId)
+          )
+        );
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.username.matches('^[A-Za-z0-9_]{3,20}$')
+        && getAfter(
+          /databases/$(database)/documents/usernames/$(request.resource.data.username)
+        ).data.uid == request.auth.uid;
+
+      allow delete: if request.auth != null && request.auth.uid == userId;
+
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && (
+          request.resource.data.username == resource.data.username
+          || getAfter(
+            /databases/$(database)/documents/usernames/$(request.resource.data.username)
+          ).data.uid == request.auth.uid
+        );
+
+      match /friends/{friendUid} {
+        allow get, list: if request.auth != null && request.auth.uid == userId;
+
+        allow create: if request.auth != null
+          && request.auth.uid == userId
+          && friendUid != userId
+          && request.resource.data.keys().hasOnly(['uid', 'addedAt'])
+          && request.resource.data.keys().hasAll(['uid', 'addedAt'])
+          && request.resource.data.uid == friendUid
+          && request.resource.data.addedAt == request.time
+          && exists(
+            /databases/$(database)/documents/users/$(friendUid)
+          );
+
+        allow update: if false;
+        allow delete: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /wishlists/{listId} {
+        allow read: if signedIn() && (request.auth.uid == userId || isFriendOf(userId));
+        allow create, update, delete: if signedIn() && request.auth.uid == userId;
+
+        match /gifts/{giftId} {
+          allow read: if signedIn() && (request.auth.uid == userId || isFriendOf(userId));
+          allow create, update, delete: if signedIn() && request.auth.uid == userId;
+        }
+      }
+    }
+
+    match /usernames/{username} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+        && username.matches('^[A-Za-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.username == username;
+
+      allow update: if false;
+
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.username != username;
+    }
+
+    match /friendCodes/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.friendCode == code;
+
+      allow update: if false;
+
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.friendCode != code;
+    }
+
+    match /reservations/{giftId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.giftId == giftId
+        && request.resource.data.reserverUid == request.auth.uid
+        && request.resource.data.ownerUid != request.auth.uid
+        && isFriendOf(request.resource.data.ownerUid);
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.reserverUid == request.auth.uid
+            || resource.data.ownerUid == request.auth.uid);
+    }
+  }
+}
