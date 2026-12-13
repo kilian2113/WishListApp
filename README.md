@@ -116,7 +116,7 @@ Las operaciones de red se ejecutan con **corrutinas** en `viewModelScope`, sin b
 
 ### Estructura del proyecto
 
-```s
+```
 app/src/main/java/es/ulpgc/wishlistapp/
 ├── MainActivity.kt         # Punto de entrada de la interfaz
 ├── WishlistApp.kt          # Clase Application: arranca Koin
@@ -179,140 +179,9 @@ El fichero `google-services.json` **no se incluye en el repositorio**. Para ejec
 2. Añadir una aplicación Android con el nombre de paquete **`es.ulpgc.wishlistapp`**.
 3. Descargar `google-services.json` y copiarlo en la carpeta **`app/`**.
 4. En **Authentication**, activar el proveedor **Correo electrónico/contraseña**.
-5. En **Firestore Database**, crear la base de datos y publicar las reglas de seguridad siguientes.
+5. En **Firestore Database**, crear la base de datos y publicar las reglas de seguridad del fichero [`firestore.rules`](./firestore.rules).
 
-<details>
-<summary><b>Reglas de seguridad de Firestore</b></summary>
 
-```
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function isFriendOf(ownerUid) {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(ownerUid));
-    }
-
-    match /users/{userId} {
-      allow get: if request.auth != null
-        && (
-          request.auth.uid == userId
-          || exists(
-            /databases/$(database)/documents/users/$(request.auth.uid)/friends/$(userId)
-          )
-        );
-      allow list: if false;
-      allow create: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.username.matches('^[A-Za-z0-9_]{3,20}$')
-        && getAfter(
-          /databases/$(database)/documents/usernames/$(request.resource.data.username)
-        ).data.uid == request.auth.uid;
-
-      allow delete: if request.auth != null && request.auth.uid == userId;
-
-      allow update: if request.auth != null
-        && request.auth.uid == userId
-        && (
-          request.resource.data.username == resource.data.username
-          || getAfter(
-            /databases/$(database)/documents/usernames/$(request.resource.data.username)
-          ).data.uid == request.auth.uid
-        );
-
-      match /friends/{friendUid} {
-        allow get, list: if request.auth != null && request.auth.uid == userId;
-
-        allow create: if request.auth != null
-          && request.auth.uid == userId
-          && friendUid != userId
-          && request.resource.data.keys().hasOnly(['uid', 'addedAt'])
-          && request.resource.data.keys().hasAll(['uid', 'addedAt'])
-          && request.resource.data.uid == friendUid
-          && request.resource.data.addedAt == request.time
-          && exists(
-            /databases/$(database)/documents/users/$(friendUid)
-          );
-
-        allow update: if false;
-        allow delete: if request.auth != null && request.auth.uid == userId;
-      }
-
-      match /wishlists/{listId} {
-        allow read: if signedIn() && (request.auth.uid == userId || isFriendOf(userId));
-        allow create, update, delete: if signedIn() && request.auth.uid == userId;
-
-        match /gifts/{giftId} {
-          allow read: if signedIn() && (request.auth.uid == userId || isFriendOf(userId));
-          allow create, update, delete: if signedIn() && request.auth.uid == userId;
-        }
-      }
-    }
-
-    match /usernames/{username} {
-      allow get: if request.auth != null;
-      allow list: if false;
-
-      allow create: if request.auth != null
-        && username.matches('^[A-Za-z0-9_]{3,20}$')
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.username == username;
-
-      allow update: if false;
-
-      allow delete: if request.auth != null
-        && resource.data.uid == request.auth.uid
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.username != username;
-    }
-
-    match /friendCodes/{code} {
-      allow get: if request.auth != null;
-      allow list: if false;
-
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && code.matches('^[A-HJ-NP-Z2-9]{8}$')
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.friendCode == code;
-
-      allow update: if false;
-
-      allow delete: if request.auth != null
-        && resource.data.uid == request.auth.uid
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.friendCode != code;
-    }
-
-    match /reservations/{giftId} {
-      allow read: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.giftId == giftId
-        && request.resource.data.reserverUid == request.auth.uid
-        && request.resource.data.ownerUid != request.auth.uid
-        && isFriendOf(request.resource.data.ownerUid);
-      allow update: if false;
-      allow delete: if signedIn()
-        && (resource.data.reserverUid == request.auth.uid
-            || resource.data.ownerUid == request.auth.uid);
-    }
-  }
-}
-```
-
-</details>
 
 ### Cloudinary
 
@@ -352,9 +221,9 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Pruebas
 
-El proyecto cuenta con una cobertura completa de **tests unitarios** (JUnit 4, MockK y `kotlinx-coroutines-test`) en `app/src/test/`, que cubren:
+El proyecto incluye **tests unitarios** (JUnit 4, MockK y `kotlinx-coroutines-test`) en `app/src/test/`, que cubren:
 
-- **La capa de datos completa**: todos los repositorios de Firebase y Cloudinary (`AuthRepositoryImpl`, `FriendRepositoryImpl`, `ProfileRepositoryImpl`, `WishListRepositoryImpl`, `ReservationRepositoryImpl` y `CloudinaryImageRepository`), simulando operaciones asíncronas de Firebase Tasks y transacciones de Firestore mediante utilidades creadas a medida ([`TaskMocks.kt`](./app/src/test/java/es/ulpgc/wishlistapp/util/TaskMocks.kt)).
+- **La capa de datos**: todos los repositorios de Firebase y Cloudinary (`AuthRepositoryImpl`, `FriendRepositoryImpl`, `ProfileRepositoryImpl`, `WishListRepositoryImpl`, `ReservationRepositoryImpl` y `CloudinaryImageRepository`), simulando operaciones asíncronas de Firebase Tasks y transacciones de Firestore mediante utilidades creadas a medida ([`TaskMocks.kt`](./app/src/test/java/es/ulpgc/wishlistapp/util/TaskMocks.kt)).
 - Los **ViewModels** de todas las pantallas: carga, validaciones, estados de carga y errores (por ejemplo, sin conexión o regalo ya reservado), sustituyendo los repositorios por dobles de prueba con MockK.
 - Las **reglas del dominio y políticas**: validación de nombre de usuario (`UsernamePolicy`), código de amigo (`FriendCodePolicy`) y URLs (`UrlPolicy`).
 - El **tratamiento de errores** (`ErrorMessageMapper`) y los **mapeadores de datos** (`FirestoreMapper` y `FirebaseExceptionMapper`).
