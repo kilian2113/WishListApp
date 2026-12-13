@@ -31,6 +31,9 @@ class AuthRepositoryImpl(
     override val currentUserId: String?
         get() = firebaseAuth.currentUser?.uid
 
+    override val currentUserDisplayName: String?
+        get() = firebaseAuth.currentUser?.displayName
+
     override fun signOut() {
         firebaseAuth.signOut()
     }

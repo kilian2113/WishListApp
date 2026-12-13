@@ -16,7 +16,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.compose.runtime.remember
-import com.google.firebase.auth.FirebaseAuth
 import es.ulpgc.wishlistapp.domain.repository.AuthRepository
 import es.ulpgc.wishlistapp.ui.screens.friends.FriendsScreen
 import es.ulpgc.wishlistapp.ui.screens.friends.FriendsViewModel
@@ -66,8 +65,8 @@ fun NavGraph(
     authRepository: AuthRepository = koinInject(),
     startDestination: String = remember(authRepository) {
         if (authRepository.currentUserId != null) {
-            val firebaseUser = FirebaseAuth.getInstance().currentUser
-            val userName = firebaseUser?.displayName?.takeIf { it.isNotBlank() } ?: "Usuario"
+            val userName = authRepository.currentUserDisplayName
+                ?.takeIf { it.isNotBlank() } ?: "Usuario"
             Screen.Home.createRoute(userName)
         } else {
             Screen.SignIn.route
@@ -101,7 +100,7 @@ fun NavGraph(
                             val destinationRoute = if (route == Screen.Home.route) {
                                 val homeEntry = runCatching { navController.getBackStackEntry(Screen.Home.route) }.getOrNull()
                                 val userName = homeEntry?.arguments?.getString("userName")
-                                    ?: FirebaseAuth.getInstance().currentUser?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: authRepository.currentUserDisplayName?.takeIf { it.isNotBlank() }
                                     ?: "Usuario"
                                 Screen.Home.createRoute(userName)
                             } else {

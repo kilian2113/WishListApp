@@ -81,6 +81,18 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun currentUserDisplayNameReturnsNameWhenSessionExists() {
+        assertEquals(FIREBASE_DISPLAY_NAME, repository.currentUserDisplayName)
+    }
+
+    @Test
+    fun currentUserDisplayNameReturnsNullWithoutSession() {
+        every { firebaseAuth.currentUser } returns null
+
+        assertEquals(null, repository.currentUserDisplayName)
+    }
+
+    @Test
     fun signOutCallsFirebaseAuthSignOut() {
         every { firebaseAuth.signOut() } returns Unit
 

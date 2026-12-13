@@ -4,6 +4,7 @@ import es.ulpgc.wishlistapp.domain.model.User
 
 interface AuthRepository {
     val currentUserId: String?
+    val currentUserDisplayName: String?
 
     fun signOut()
 
