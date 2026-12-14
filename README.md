@@ -29,6 +29,9 @@ WishListApp es una aplicación Android nativa para crear y compartir listas de d
    - [Compilación y ejecución](#compilación-y-ejecución)
 7. [Pruebas](#pruebas)
 8. [Librerías, recursos y licencias](#librerías-recursos-y-licencias)
+9. [Proceso de desarrollo y aportaciones](#proceso-de-desarrollo-y-aportaciones)
+   - [Issues, ramas y pull requests](#issues-ramas-y-pull-requests)
+   - [Aportaciones individuales](#aportaciones-individuales)
 
 ---
 
@@ -256,6 +259,47 @@ Las pruebas manuales de los flujos completos con Firebase (registro, amigos, lis
 | JUnit 4 | Tests unitarios | EPL 1.0 |
 | MockK | Dobles de prueba en los tests | Apache 2.0 |
 | Cloudinary | Almacenamiento de imágenes (servicio externo, plan gratuito) | Términos de Cloudinary |
+
+---
+## Proceso de desarrollo y aportaciones
+
+### Issues, ramas y pull requests
+
+| Módulo | Issues | Rama | Integración |
+|---|---|---|---|
+| Registro | [#1](../../issues/1) | `feature/signup` | Merge en `develop` |
+| Inicio de sesión | [#2](../../issues/2) | `feature/login` | Merge en `develop` |
+| Perfil | [#3](../../issues/3), [#4](../../issues/4) | `feature/profile` | Merge en `develop` |
+| Amigos | [#6](../../issues/6), [#7](../../issues/7), [#8](../../issues/8) | `feature/friends` | Merge en `develop` |
+| Listas, regalos, privacidad y reservas | [#9](../../issues/9), [#10](../../issues/10), [#11](../../issues/11), [#14](../../issues/14), [#15](../../issues/15) | `feature/wish-lists` | Merge en `develop` |
+| Pantalla de inicio | [#16](../../issues/16) | `feature/home` | Merge en `develop` |
+| Mejoras de interfaz | [#17](../../issues/17) | `feature/ui-ux-improvements` | Merge en `develop` |
+| Refactorización | [#18](../../issues/18) | `refactor/architecture-improvements` | Merge en `develop` |
+| Pruebas e integración continua | [#19](../../issues/19) | `test/app-tests` | [Pull request #24](../../pull/24) |
+| Documentación | [#20](../../issues/20) | `develop` | Commits directos |
+| Sesión persistente y cierre de sesión | [#21](../../issues/21) | `feature/session-persistence` | Merge en `develop` |
+| Corrección de la navegación | [#21](../../issues/21) | `fix/navgraph-auth` | Merge en `develop` |
+
+### Aportaciones individuales
+
+Cada integrante desarrolló sus módulos de forma completa (pantalla, ViewModel y repositorio), y los cambios se revisaban entre los dos antes de integrarlos.
+
+**Alicia María Rodríguez Trujillo**
+- Perfil propio y gestión de amigos.
+- Pantalla de inicio.
+- Reglas de seguridad de Firestore.
+- Integración continua con GitHub Actions.
+
+**Kilian Santana Delgado**
+- Creación del proyecto y configuración inicial de Firebase.
+- Registro e inicio de sesión, con sesión persistente y cierre de sesión.
+- Listas de deseos y regalos (con imágenes en Cloudinary), privacidad de las listas y reservas.
+
+**Trabajo conjunto**
+- Mejoras de interfaz y experiencia de usuario.
+- Refactorización de la arquitectura.
+- Pruebas unitarias.
+- README y memoria.
 
 ---
 
